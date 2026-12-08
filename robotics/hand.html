@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <title>AXIS-D · Dexterous Hand Lab · GRIDtRAVELER Labs</title>
+  <meta name="theme-color" content="#0b0d12">
+  <link rel="preload" href="../fonts/SpaceGrotesk.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../fonts/JetBrainsMono.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../fonts.css">
+  <link rel="stylesheet" href="robotics.css">
+  <link rel="stylesheet" href="hand.css">
+  <script type="importmap">
+  { "imports": {
+      "three": "../hmi/vendor/three.webgpu.js",
+      "three/webgpu": "../hmi/vendor/three.webgpu.js",
+      "three/tsl": "../hmi/vendor/three.tsl.js",
+      "three/addons/": "../hmi/vendor/addons/"
+  } }
+  </script>
+</head>
+<body class="handlab">
+  <canvas id="view" aria-label="Tendon-driven robotic hand, live 3D"></canvas>
+
+  <header class="brandbar">
+    <a class="brand" href="./"><b>GRID<span>t</span>RAVELER Labs</b><small>Robotics Lab 02 · Dexterous hand</small></a>
+    <div class="meta"><span id="api">WebGPU</span><span id="fps">— fps</span></div>
+  </header>
+
+  <section class="intro" id="intro">
+    <div class="intro-card">
+      <span class="kicker">Robotics Lab 02 · where the dexterity happens</span>
+      <h1>AXIS-D</h1>
+      <p>A 16-actuator, tendon-driven robotic hand. Take it apart, drive every joint, grasp real shapes and feel them through tactile fingertips. Then find and fix faults like a field technician, and program it.</p>
+      <button id="start" class="go">Enter the lab</button>
+      <small class="fine">An original GRIDtRAVELER Labs design, built with WebGPU and three.js. Free to use.</small>
+    </div>
+  </section>
+
+  <aside class="lessons panel" id="lessons" hidden>
+    <ol class="tabs" role="tablist">
+      <li><button role="tab" data-lesson="anat" class="on"><i>01</i><b>Anatomy</b><small>What is inside</small></button></li>
+      <li><button role="tab" data-lesson="ctrl"><i>02</i><b>Control</b><small>Joints &amp; synergies</small></button></li>
+      <li><button role="tab" data-lesson="grasp"><i>03</i><b>Grasp</b><small>Contact &amp; touch</small></button></li>
+      <li><button role="tab" data-lesson="diag"><i>04</i><b>Diagnose</b><small>Find &amp; fix faults</small></button></li>
+      <li><button role="tab" data-lesson="prog"><i>05</i><b>Program</b><small>Script the hand</small></button></li>
+      <li><button role="tab" data-lesson="build"><i>06</i><b>Build</b><small>Parts &amp; careers</small></button></li>
+    </ol>
+
+    <div class="lesson" data-for="anat">
+      <h2>What makes a hand dexterous?</h2>
+      <p>Like yours, this hand keeps its strong motors in the <em>forearm</em> and pulls the fingers with tendons. That keeps the fingers light and fast. Small motors in the palm spread the fingers and swing the thumb across the palm.</p>
+      <label class="sl wide"><span>Explode</span><input type="range" id="explode" min="0" max="100" value="0"><output id="explodeOut">0%</output></label>
+      <div class="row"><button class="btn primary" id="explodeBtn">Explode the hand</button><label class="check"><input type="checkbox" id="labelsOn" checked> Labels</label><label class="check"><input type="checkbox" id="xray"> X-ray tendons</label></div>
+      <ol class="parts" id="parts"></ol>
+      <div class="partinfo" id="partinfo"><b>Pick a part</b><span>Select a part above or a label in the scene to learn what it does.</span></div>
+      <div class="facts">
+        <span><b>16</b>actuators</span><span><b>20</b>joints</span><span><b>120</b>touch cells</span><span><b>1 kHz</b>control loop</span>
+      </div>
+    </div>
+
+    <div class="lesson" data-for="ctrl" hidden>
+      <h2>Drive every joint</h2>
+      <p>20 joints, 16 motors: the last finger joint is <em>coupled</em> to the middle one, as in a human finger. Two motors per finger pull flexor tendons; the fingers spring back open.</p>
+      <div class="seg wide" id="ctrlMode"><button data-m="syn" class="on">Synergies</button><button data-m="joint">Every joint</button></div>
+      <div id="synPanel">
+        <p class="small">People do not move 20 joints one by one. Two "postural synergies" (open to close, and spread with thumb opposition) explain most everyday grasps. One slider each drives all the motors at once.</p>
+        <code class="eq">q = q̄ + σ₁·e₁ + σ₂·e₂</code>
+        <label class="sl wide"><span>σ₁ close</span><input type="range" id="syn1" min="0" max="100" value="0"><output id="syn1o">0</output></label>
+        <label class="sl wide"><span>σ₂ spread</span><input type="range" id="syn2" min="-100" max="100" value="0"><output id="syn2o">0</output></label>
+      </div>
+      <div id="jointPanel" class="jsliders" hidden></div>
+      <p class="try">Watch the tendons wind onto the spools in the forearm, and the motor currents on the right.</p>
+    </div>
+
+    <div class="lesson" data-for="grasp" hidden>
+      <h2>Grasp and feel</h2>
+      <p>Robots and people use a small set of <em>grasp types</em>. Pick one: the hand closes until each finger touches the object, then squeezes. The fingertip pads light up with pressure.</p>
+      <div class="grasps" id="grasps"></div>
+      <label class="sl wide"><span>Squeeze</span><input type="range" id="squeeze" min="0" max="100" value="45"><output id="squeezeO">45%</output></label>
+      <div class="row"><button class="btn" id="release">Release</button><label class="check"><input type="checkbox" id="slipTest"> Slip test (pull the object)</label></div>
+      <div class="partinfo" id="graspinfo"><b>Power grasp</b><span>Whole hand around a handle. Maximum force, low precision.</span></div>
+      <p class="try">Turn the squeeze down during the slip test: below a threshold the object slides out. Grip force must beat weight divided by friction.</p>
+    </div>
+
+    <div class="lesson" data-for="diag" hidden>
+      <h2>Field technician drill</h2>
+      <p>A hand on the line is misbehaving. It runs a self-test cycle. Read the telemetry, watch the hand, and <em>name the fault</em>. Then repair it by putting the procedure in the right order.</p>
+      <div class="row"><button class="btn primary" id="newFault">New fault</button><span class="score" id="score">Score 0 · Fixed 0</span></div>
+      <div class="ticket" id="ticket" hidden>
+        <b id="ticketTitle">Work order</b>
+        <span id="ticketText"></span>
+      </div>
+      <div class="choices" id="choices"></div>
+      <div class="steps" id="steps" hidden></div>
+      <div class="partinfo" id="diaginfo" hidden><b></b><span></span></div>
+    </div>
+
+    <div class="lesson" data-for="prog" hidden>
+      <h2>Program the hand</h2>
+      <p>Write JavaScript against the hand's API. It runs live on the simulated controller. Every command is <em>await</em>-ed, just like a real robot SDK.</p>
+      <textarea id="script" spellcheck="false"></textarea>
+      <div class="row"><button class="btn primary" id="runScript">Run</button><button class="btn" id="stopScript">Stop</button><button class="btn" id="resetScript">Example</button></div>
+      <pre class="log" id="log"></pre>
+      <details class="service"><summary>API reference</summary>
+        <ol class="api">
+          <li><code>await hand.open()</code> / <code>hand.close()</code></li>
+          <li><code>await hand.grasp('power' | 'spherical' | 'tripod' | 'pinch' | 'hook' | 'lateral')</code></li>
+          <li><code>await hand.set('index', { abd, mcp, pip })</code>, radians; thumb: <code>{ opp, cmc, tmcp, ip }</code></li>
+          <li><code>await hand.wait(ms)</code></li>
+          <li><code>hand.tactile('thumb')</code>: pressure 0–1 · <code>hand.force()</code>: total grip force in N</li>
+          <li><code>hand.angle('ring', 'pip')</code>: measured angle · <code>log(...)</code></li>
+        </ol>
+      </details>
+    </div>
+
+    <div class="lesson" data-for="build" hidden>
+      <h2>Build one, get hired</h2>
+      <p>You can build a capable research hand today from open designs and off-the-shelf parts. The skills here (tendons, sensors, calibration, diagnosis) also service <em>surgical robot instruments</em>, which are cable-driven too.</p>
+      <h4>Typical bill of materials</h4>
+      <table class="bom" id="bom"></table>
+      <h4>Open designs to study</h4>
+      <ul class="links" id="links"></ul>
+      <h4>Jobs these skills lead to</h4>
+      <ul class="jobs" id="jobs"></ul>
+      <p class="fine">Projects listed are independent of GRIDtRAVELER Labs. Prices are rough guides and vary.</p>
+    </div>
+  </aside>
+
+  <aside class="telemetry panel" id="telemetry" hidden>
+    <h3>Actuators <small>cmd · meas · A · °C</small></h3>
+    <div class="acts" id="acts"></div>
+    <h3>Fingertip touch</h3>
+    <div class="taxels" id="taxels"></div>
+    <div class="kv"><span>Grip force</span><b id="force">0.0 N</b></div>
+    <div class="meter"><i id="forcebar"></i></div>
+    <div class="state" id="state">Ready</div>
+  </aside>
+
+  <div class="tags" id="tags" aria-hidden="true"></div>
+  <div class="err" id="errbox" hidden></div>
+  <script type="module" src="hand.js"></script>
+</body>
+</html>

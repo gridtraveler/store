@@ -136,3 +136,6 @@ input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border: 0; bord
 .tag em { width: 26px; height: 1px; background: rgba(255,255,255,.4); }
 .tag b { font: 500 11.5px var(--brand); color: var(--ink); background: rgba(12,14,19,.82); border: 1px solid var(--line); padding: 5px 9px; border-radius: 6px; white-space: nowrap; }
 .tag.on b { border-color: var(--coral); color: #fff; }
+
+.nextlab { position: fixed; right: 20px; bottom: 20px; z-index: 4; text-decoration: none; }
+@media (max-width: 860px) { .nextlab { display: none; } }
