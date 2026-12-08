@@ -1,5 +1,77 @@
 [
   {
+    "id": "4d924d596d",
+    "images": [
+      {
+        "id": "df2ffce7f3",
+        "type": "image",
+        "src": "media/w_4d924d596d_df2ffce7f3.jpg",
+        "thumb": "media/w_4d924d596d_df2ffce7f3_t.jpg",
+        "aspect": 1.7778,
+        "channel": "",
+        "caption": ""
+      }
+    ],
+    "channels": [
+      "Real-time",
+      "HMI",
+      "Automotive"
+    ],
+    "palette": [
+      "#ff6b4a",
+      "#ffb347",
+      "#ff2d55",
+      "#19d3c5",
+      "#8f7bff",
+      "#0b1020"
+    ],
+    "createdAt": "2026-12-08T18:53:51.345Z",
+    "title": "AURA: concept cockpit HMI, real-time in the browser",
+    "client": "GRIDtRAVELER Labs · concept study",
+    "year": "2026",
+    "role": "Concept, UX, real-time engineering, sound design",
+    "summary": "A pillar-to-pillar cockpit for a premium electric grand tourer, running live on WebGPU. Three driving characters, an augmented-reality head-up display, vehicle tracking in Autopilot and adaptive sound, all in a single web page.",
+    "challenge": "Automotive HMI concepts are usually shown as pre-rendered films. The goal was to prove the whole experience — the 3D cabin, the curved display, the AR guidance and the sound — runs at 60 fps in an ordinary browser, with no install and no game engine.",
+    "idea": "One calm interface that changes character with the drive. Comfort is a warm Miami sunset; Sport turns red, quickens the motor sound and pushes the field of view; Autopilot turns teal, stows the yoke, paints guidance chevrons onto the road and brackets the cars it is tracking.",
+    "execution": "three.js r187 WebGPURenderer with automatic WebGL 2 fallback. The sky is a TSL node shader; bloom is a GPU post-processing pass. The 3,072 × 384 display UI is drawn every frame into a canvas and mapped onto the inside of a curved cylinder segment. The streetlights, palms and lane markings are instanced and recycled as the car drives. Motor hum, inverter whine, wind and interface chimes are synthesised live with Web Audio and follow speed and power.",
+    "architecture": "Single ES-module page, no build step. Rendering: WebGPURenderer → scene pass → bloom → tone mapping. World: instanced meshes moved in a ring buffer. HUD: second canvas on an additive plane. Perception overlay: projected bounding boxes drawn in screen space. Audio graph: oscillators + filtered noise → compressor, with a feedback-delay send for chimes.",
+    "performance": "60 fps at 1440p on a mid-range laptop GPU; pixel ratio capped at 1.5; the two UI canvases redraw on alternate frames.",
+    "kind": "engineering",
+    "disciplines": [
+      "Graphics & GPU",
+      "Real-time 3D & Unreal",
+      "Web & full-stack",
+      "3D math & numerics"
+    ],
+    "stack": [
+      "WebGPU",
+      "three.js r187",
+      "TSL node shaders",
+      "GPU bloom",
+      "Web Audio",
+      "Canvas 2D",
+      "ES modules"
+    ],
+    "links": [
+      {
+        "label": "Launch the real-time experience",
+        "url": "https://store.gridtravelerlabs.com/hmi/"
+      }
+    ],
+    "featured": true,
+    "coverId": "df2ffce7f3",
+    "cover": {
+      "id": "df2ffce7f3",
+      "type": "image",
+      "src": "media/w_4d924d596d_df2ffce7f3.jpg",
+      "thumb": "media/w_4d924d596d_df2ffce7f3_t.jpg",
+      "aspect": 1.7778,
+      "channel": "",
+      "caption": ""
+    },
+    "video": ""
+  },
+  {
     "id": "62cfcb5b0d",
     "images": [
       {

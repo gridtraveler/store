@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <title>AURA · Concept Cockpit HMI · GRIDtRAVELER Labs</title>
+  <meta name="theme-color" content="#05070d">
+  <link rel="preload" href="../fonts/SpaceGrotesk.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../fonts/JetBrainsMono.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../fonts.css">
+  <link rel="stylesheet" href="hmi.css">
+  <script type="importmap">
+  { "imports": {
+      "three": "./vendor/three.webgpu.js",
+      "three/webgpu": "./vendor/three.webgpu.js",
+      "three/tsl": "./vendor/three.tsl.js",
+      "three/addons/": "./vendor/addons/"
+  } }
+  </script>
+</head>
+<body>
+  <canvas id="view" aria-label="Concept cockpit in real time"></canvas>
+
+  <header class="brandbar">
+    <a class="brand" href="../#/portfolio"><b>GRID<span>t</span>RAVELER Labs</b><small>Concept HMI 01</small></a>
+    <div class="meta"><span id="api">WebGPU</span><span id="fps">— fps</span></div>
+  </header>
+
+  <section class="intro" id="intro">
+    <div class="intro-card">
+      <span class="kicker">Concept study · real-time cockpit HMI</span>
+      <h1>AURA</h1>
+      <p>A pillar-to-pillar cockpit for a premium electric grand tourer. Three driving characters, an augmented-reality head-up display and adaptive sound, rendered live in your browser.</p>
+      <button id="start" class="go">Enter the cockpit <i>sound on</i></button>
+      <small class="fine">Independent concept by GRIDtRAVELER Labs. Not affiliated with any vehicle manufacturer.</small>
+    </div>
+  </section>
+
+  <nav class="dock" id="dock" hidden>
+    <div class="modes" role="radiogroup" aria-label="Driving character">
+      <button data-mode="comfort" class="on" role="radio" aria-checked="true"><kbd>1</kbd>Comfort</button>
+      <button data-mode="sport" role="radio" aria-checked="false"><kbd>2</kbd>Sport</button>
+      <button data-mode="pilot" role="radio" aria-checked="false"><kbd>3</kbd>Autopilot</button>
+    </div>
+    <div class="aux">
+      <button id="sound" aria-pressed="true" title="Sound (M)">Sound on</button>
+      <button id="cam" title="View (V)">Driver view</button>
+    </div>
+    <p class="hint">↑ / ↓ speed · 1 2 3 character · V view · move the mouse to look</p>
+  </nav>
+
+  <div class="err" id="err" hidden></div>
+  <script type="module" src="hmi.js"></script>
+</body>
+</html>
