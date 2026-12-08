@@ -42,7 +42,8 @@
       <li><button role="tab" data-lesson="fk" class="on"><i>01</i><b>Joints</b><small>Forward kinematics</small></button></li>
       <li><button role="tab" data-lesson="ik"><i>02</i><b>Reach</b><small>Inverse kinematics</small></button></li>
       <li><button role="tab" data-lesson="pp"><i>03</i><b>Pick &amp; place</b><small>Programs &amp; trajectories</small></button></li>
-      <li><button role="tab" data-lesson="map"><i>04</i><b>Roadmap</b><small>Six months, free</small></button></li>
+      <li><button role="tab" data-lesson="anat"><i>04</i><b>Anatomy</b><small>Inside a joint</small></button></li>
+      <li><button role="tab" data-lesson="map"><i>05</i><b>Roadmap</b><small>Six months, free</small></button></li>
     </ol>
 
     <div class="lesson" data-for="fk">
@@ -79,6 +80,26 @@
       </div>
     </div>
 
+    <div class="lesson" data-for="anat" hidden>
+      <h2>What is inside a joint?</h2>
+      <p>Every axis of an industrial robot is a <em>joint drive</em>: the same five parts in a sealed housing. Technicians who can open one up, diagnose it and put it back are among the most in-demand people in automation.</p>
+      <label class="sl wide"><span>Explode</span><input type="range" id="explode" min="0" max="100" value="0"><output id="explodeOut">0%</output></label>
+      <div class="row"><button class="btn primary" id="explodeBtn">Explode the arm</button><label class="check"><input type="checkbox" id="labelsOn" checked> Labels</label></div>
+      <ol class="parts" id="parts"></ol>
+      <div class="partinfo" id="partinfo"><b>Pick a part</b><span>Select a part above or a label in the scene to learn what it does.</span></div>
+      <details class="service"><summary>Service procedure · replacing a joint brake</summary>
+        <ol>
+          <li>Lock out and tag out power and air. Support the arm so the axis cannot fall when the brake is released.</li>
+          <li>Record the joint position and back up the controller; note the encoder offset.</li>
+          <li>Remove the cover bolts in a star pattern; keep the seal.</li>
+          <li>Disconnect the motor, brake and encoder connectors; photograph the routing.</li>
+          <li>Withdraw the motor, then the brake. Inspect the friction disc for wear and glazing.</li>
+          <li>Fit the new brake, torque the bolts to spec, reassemble in reverse order.</li>
+          <li>Restore power, run the brake test, re-reference the axis and verify against the recorded position.</li>
+        </ol>
+      </details>
+    </div>
+
     <div class="lesson" data-for="map" hidden>
       <h2>Six months to robotics engineer</h2>
       <p>Everything on the roadmap is free: university courses, official docs and open-source tools used in industry and research.</p>
@@ -109,6 +130,7 @@
     </div>
   </section>
 
+  <div class="tags" id="tags" aria-hidden="true"></div>
   <div class="err" id="errbox" hidden></div>
   <script type="module" src="robotics.js"></script>
 </body>

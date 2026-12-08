@@ -3,10 +3,10 @@
     "id": "875546bc48",
     "images": [
       {
-        "id": "ab08096906",
+        "id": "3ea0d178d8",
         "type": "image",
-        "src": "media/w_875546bc48_ab08096906.jpg",
-        "thumb": "media/w_875546bc48_ab08096906_t.jpg",
+        "src": "media/w_875546bc48_3ea0d178d8.jpg",
+        "thumb": "media/w_875546bc48_3ea0d178d8_t.jpg",
         "aspect": 1.7773,
         "channel": "",
         "caption": ""
@@ -29,11 +29,11 @@
     "client": "GRIDtRAVELER Labs · learning lab",
     "year": "2026",
     "role": "Concept, curriculum, robotics maths, real-time engineering",
-    "summary": "A free, real-time robotics lab in the browser. Drive a six-axis industrial arm joint by joint, drag a target and watch inverse kinematics solve live, run a pick-and-place program, then follow a six-month roadmap to becoming a robotics engineer.",
+    "summary": "A free, real-time robotics simulator in the browser. Drive an engineering-faithful six-axis industrial arm joint by joint, solve inverse kinematics live, run a pick-and-place program, open the arm up in an exploded view of its joint drives, then follow a six-month roadmap to becoming a robotics engineer.",
     "challenge": "Robotics is becoming a core skill, but the first steps (frames, kinematics, Jacobians, trajectories) are usually taught as equations on a page. The goal: make them something you can move, see and feel in one click, with no install.",
-    "idea": "Four lessons on one live robot. Joints: forward kinematics with the joint frames drawn on the arm. Reach: inverse kinematics on a draggable target, with manipulability and singularity warnings. Pick and place: a real program of move_j and move_l steps, its code highlighted line by line and its tool path traced in 3D. Roadmap: a six-month plan built only from free, reputable resources.",
-    "execution": "The robot is defined once as a kinematic chain (offsets and joint axes) and used for both the maths and the geometry. Forward kinematics multiplies the six joint transforms. Inverse kinematics is damped least squares on a numerical Jacobian, with joint limits and tool-orientation constraints, solved ten times per frame. Joint moves use quintic time scaling; linear moves solve IK every frame. Manipulability is sqrt(det(J·Jᵀ)) of the position Jacobian.",
-    "architecture": "Single ES-module page, no build step: three.js r187 WebGPURenderer (WebGL 2 fallback), soft shadows, image-based lighting, GPU bloom, OrbitControls. Kinematics, IK solver, trajectory generator and program runner are written from scratch in plain JavaScript.",
+    "idea": "Five lessons on one live robot. Joints: forward kinematics with the joint frames drawn on the arm. Reach: inverse kinematics on a draggable target, with manipulability and singularity warnings. Pick and place: a real program of move_j and move_l steps, its code highlighted line by line and its tool path traced in 3D. Anatomy: the arm comes apart and the shoulder drive opens into cover, cross-roller bearing, strain-wave gear, brake, servo motor and absolute encoder, with what each part does and a real service procedure. Roadmap: a six-month plan built only from free, reputable resources.",
+    "execution": "The robot is defined once as a kinematic chain and used for both the maths and the geometry. Forward kinematics multiplies the six joint transforms; inverse kinematics is damped least squares on a numerical Jacobian with joint limits and tool-orientation constraints, solved ten times per frame. The model is procedural but engineering-faithful: bevelled cast links, machined covers with bolt circles, finned servo motors and a parallel gripper. The cable dress pack and coiled air hose are simulated as elastic ropes (position-based dynamics with stretch, bending and collision against the joint housings), so they sag, stretch and swing with the motion.",
+    "architecture": "Single ES-module page, no build step: three.js r187 WebGPURenderer (WebGL 2 fallback), soft shadows, image-based lighting, GTAO ambient occlusion and GPU bloom. Shared modules: robot.js (kinematics, IK, manipulability), robot-model.js (geometry and joint drives for the exploded view), cables.js (rope simulation and in-place tube meshes).",
     "performance": "60 fps at 1440p with real-time shadows; the IK solver runs 10 damped-least-squares iterations per frame in well under a millisecond.",
     "kind": "engineering",
     "disciplines": [
@@ -48,6 +48,8 @@
       "Inverse kinematics",
       "Jacobian / DLS",
       "Trajectory planning",
+      "Rope physics (PBD)",
+      "GTAO",
       "Web Audio"
     ],
     "links": [
@@ -57,12 +59,12 @@
       }
     ],
     "featured": true,
-    "coverId": "ab08096906",
+    "coverId": "3ea0d178d8",
     "cover": {
-      "id": "ab08096906",
+      "id": "3ea0d178d8",
       "type": "image",
-      "src": "media/w_875546bc48_ab08096906.jpg",
-      "thumb": "media/w_875546bc48_ab08096906_t.jpg",
+      "src": "media/w_875546bc48_3ea0d178d8.jpg",
+      "thumb": "media/w_875546bc48_3ea0d178d8_t.jpg",
       "aspect": 1.7773,
       "channel": "",
       "caption": ""

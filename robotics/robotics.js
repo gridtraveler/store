@@ -2,105 +2,19 @@
 // A six-axis arm with real forward kinematics, a damped-least-squares IK solver, joint-space and
 // Cartesian trajectories and a small pick-and-place program, rendered live with three.js WebGPU.
 import * as THREE from 'three/webgpu';
-import { pass } from 'three/tsl';
+import { pass, mrt, normalView, screenUV, builtinAOContext } from 'three/tsl';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { ao } from 'three/addons/tsl/display/GTAONode.js';
+import { JOINTS, N, LIM, TOOL, REACH, DOWN, fk, ik, ikState, manipulability, clamp, deg, rad, quintic } from './robot.js';
+import { buildRobot } from './robot-model.js';
+import { Cable } from './cables.js';
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
-const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
-const deg = r => r * 180 / Math.PI, rad = d => d * Math.PI / 180;
-const quintic = t => t * t * t * (10 + t * (-15 + 6 * t));
 
-// ---------- the robot, as numbers ----------
-// Each joint: a fixed offset from the previous joint, then a rotation about its axis (metres, radians).
-const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
-const JOINTS = [
-  { name: 'J1', off: [0, 0, 0], axis: Y, min: -170, max: 170, role: 'Base · turns the whole arm' },
-  { name: 'J2', off: [0, 0.40, 0], axis: Z, min: -100, max: 100, role: 'Shoulder' },
-  { name: 'J3', off: [0, 0.60, 0], axis: Z, min: -150, max: 150, role: 'Elbow' },
-  { name: 'J4', off: [0, 0.20, 0], axis: Y, min: -180, max: 180, role: 'Forearm roll' },
-  { name: 'J5', off: [0, 0.38, 0], axis: Z, min: -125, max: 125, role: 'Wrist pitch' },
-  { name: 'J6', off: [0, 0.10, 0], axis: Y, min: -270, max: 270, role: 'Flange roll' },
-];
-const TOOL = new THREE.Vector3(0, 0.15, 0); // tool centre point, between the fingertips
-const N = JOINTS.length;
-const LIM = JOINTS.map(j => [rad(j.min), rad(j.max)]);
-const OFF = JOINTS.map(j => new THREE.Vector3(...j.off));
-
-// forward kinematics: q -> tool position + tool axis (+ optional joint frames)
-const _M = new THREE.Matrix4(), _T = new THREE.Matrix4(), _R = new THREE.Matrix4();
-function fk(q, outP, outA, frames) {
-  _M.identity();
-  for (let i = 0; i < N; i++) {
-    _M.multiply(_T.makeTranslation(OFF[i].x, OFF[i].y, OFF[i].z));
-    _M.multiply(_R.makeRotationAxis(JOINTS[i].axis, q[i]));
-    if (frames) frames[i].copy(_M);
-  }
-  _M.multiply(_T.makeTranslation(TOOL.x, TOOL.y, TOOL.z));
-  outP.setFromMatrixPosition(_M);
-  if (outA) outA.set(_M.elements[4], _M.elements[5], _M.elements[6]).normalize(); // tool +Y
-}
-
-// ---------- inverse kinematics: damped least squares, numerical Jacobian ----------
-const DOWN = new THREE.Vector3(0, -1, 0);
-const _p = new THREE.Vector3(), _a = new THREE.Vector3(), _c = new THREE.Vector3();
-const W_ORIENT = 0.35; // metres per radian of tool-axis error
-function residual(q, target, axisGoal, r) {
-  fk(q, _p, _a);
-  r[0] = target.x - _p.x; r[1] = target.y - _p.y; r[2] = target.z - _p.z;
-  if (!axisGoal) return 3;
-  _c.crossVectors(_a, axisGoal).multiplyScalar(W_ORIENT);
-  r[3] = _c.x; r[4] = _c.y; r[5] = _c.z;
-  r[6] = (1 - _a.dot(axisGoal)) * W_ORIENT; // also penalise pointing the opposite way
-  return 7;
-}
-function solve(A, b, n) { // Gaussian elimination with partial pivoting, in place
-  for (let i = 0; i < n; i++) {
-    let p = i; for (let k = i + 1; k < n; k++) if (Math.abs(A[k][i]) > Math.abs(A[p][i])) p = k;
-    [A[i], A[p]] = [A[p], A[i]]; [b[i], b[p]] = [b[p], b[i]];
-    const d = A[i][i] || 1e-12;
-    for (let k = i + 1; k < n; k++) { const f = A[k][i] / d; if (!f) continue; for (let j = i; j < n; j++) A[k][j] -= f * A[i][j]; b[k] -= f * b[i]; }
-  }
-  for (let i = n - 1; i >= 0; i--) { let s = b[i]; for (let j = i + 1; j < n; j++) s -= A[i][j] * b[j]; b[i] = s / (A[i][i] || 1e-12); }
-  return b;
-}
-const r0 = new Float64Array(7), r1 = new Float64Array(7), Jr = Array.from({ length: 7 }, () => new Float64Array(N));
-let lastErr = 0;
-function ik(q, target, axisGoal, iters = 10, lambda = 0.06) {
-  const h = 1e-4;
-  for (let it = 0; it < iters; it++) {
-    const m = residual(q, target, axisGoal, r0);
-    let e2 = 0; for (let i = 0; i < 3; i++) e2 += r0[i] * r0[i];
-    lastErr = Math.sqrt(e2);
-    let tot = e2; for (let i = 3; i < m; i++) tot += r0[i] * r0[i];
-    if (tot < 1e-10) break;
-    for (let j = 0; j < N; j++) { // dr/dq, column by column
-      const keep = q[j]; q[j] = keep + h; residual(q, target, axisGoal, r1); q[j] = keep;
-      for (let i = 0; i < m; i++) Jr[i][j] = (r1[i] - r0[i]) / h;
-    }
-    const A = Array.from({ length: m }, (_, i) => Array.from({ length: m }, (_, k) => { let s = i === k ? lambda * lambda : 0; for (let j = 0; j < N; j++) s += Jr[i][j] * Jr[k][j]; return s; }));
-    const y = solve(A, Array.from(r0.subarray(0, m)), m);
-    for (let j = 0; j < N; j++) {
-      let d = 0; for (let i = 0; i < m; i++) d -= Jr[i][j] * y[i];
-      if (j === 3 || j === 5) d -= 0.02 * q[j]; // gently unwind the redundant rolls
-      q[j] = clamp(q[j] + clamp(d, -0.25, 0.25), LIM[j][0], LIM[j][1]);
-    }
-  }
-  return lastErr;
-}
-// manipulability of the position Jacobian: sqrt(det(J Jᵀ)), 0 at a singularity
-const _pp = new THREE.Vector3();
-function manipulability(q) {
-  const h = 1e-4, J = [[], [], []];
-  fk(q, _p);
-  const base = _p.clone();
-  for (let j = 0; j < N; j++) { const k = q[j]; q[j] = k + h; fk(q, _pp); q[j] = k; J[0][j] = (_pp.x - base.x) / h; J[1][j] = (_pp.y - base.y) / h; J[2][j] = (_pp.z - base.z) / h; }
-  const A = [0, 1, 2].map(i => [0, 1, 2].map(k => J[i].reduce((s, v, j) => s + v * J[k][j], 0)));
-  const det = A[0][0] * (A[1][1] * A[2][2] - A[1][2] * A[2][1]) - A[0][1] * (A[1][0] * A[2][2] - A[1][2] * A[2][0]) + A[0][2] * (A[1][0] * A[2][1] - A[1][1] * A[2][0]);
-  return Math.sqrt(Math.max(det, 0));
-}
+// ---------- the robot: shared kinematics, realistic model, elastic cables ----------
 
 // ---------- renderer & stage ----------
 const canvas = $('#view');
@@ -144,49 +58,35 @@ grid.material.transparent = true; grid.material.opacity = 0.55; scene.add(grid);
 const ring = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.425, 96).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color('#ff6b4a').multiplyScalar(1.6) }));
 ring.position.y = 0.002; scene.add(ring);
 
-// ---------- materials ----------
-const shell = new THREE.MeshPhysicalMaterial({ color: 0xd9d4ca, roughness: 0.34, metalness: 0.0, clearcoat: 0.5, clearcoatRoughness: 0.3 });
-const graphite = new THREE.MeshStandardMaterial({ color: 0x1c1e24, roughness: 0.38, metalness: 0.65 });
-const rubber = new THREE.MeshStandardMaterial({ color: 0x0f1013, roughness: 0.75 });
-const coral = new THREE.MeshStandardMaterial({ color: 0xff6b4a, roughness: 0.4, emissive: 0xff6b4a, emissiveIntensity: 0.08 });
-const led = new THREE.MeshBasicMaterial({ color: new THREE.Color('#19d3c5').multiplyScalar(2.2) });
+const robot = buildRobot(scene);
+const { links, L6 } = robot;
+const graphite = robot.materials.anod;
 const sh = m => { m.castShadow = true; m.receiveShadow = true; return m; };
 const mesh = (geo, mat, x = 0, y = 0, z = 0) => { const m = sh(new THREE.Mesh(geo, mat)); m.position.set(x, y, z); return m; };
-const zCyl = (r, len, seg = 40) => new THREE.CylinderGeometry(r, r, len, seg).rotateX(Math.PI / 2); // axis along Z
-
-// ---------- the robot, as geometry (same chain as the maths) ----------
-const links = [];
-let parent = scene;
-for (let i = 0; i < N; i++) { const g = new THREE.Group(); g.position.copy(OFF[i]); parent.add(g); links.push(g); parent = g; }
-const [L1, L2, L3, L4, L5, L6] = links;
-// base & turntable (J1)
-scene.add(mesh(new THREE.CylinderGeometry(0.3, 0.32, 0.06, 64), graphite, 0, 0.03, 0));
-scene.add(mesh(new THREE.TorusGeometry(0.3, 0.006, 8, 96).rotateX(Math.PI / 2), led, 0, 0.062, 0));
-L1.add(mesh(new THREE.CylinderGeometry(0.19, 0.22, 0.24, 64), shell, 0, 0.18, 0));
-L1.add(mesh(new THREE.CylinderGeometry(0.195, 0.195, 0.02, 64), coral, 0, 0.3, 0));
-L1.add(mesh(new THREE.BoxGeometry(0.2, 0.12, 0.3), shell, 0, 0.36, 0));
-// shoulder housing (J2) + upper arm
-L2.add(mesh(zCyl(0.13, 0.32), graphite));
-for (const z of [-0.161, 0.161]) { L2.add(mesh(zCyl(0.1, 0.004), shell, 0, 0, z)); L2.add(mesh(new THREE.TorusGeometry(0.115, 0.005, 8, 64), coral, 0, 0, z)); }
-L2.add(mesh(new THREE.CapsuleGeometry(0.095, 0.42, 8, 32), shell, 0, 0.3, 0.02));
-// elbow (J3) + forearm lower
-L3.add(mesh(zCyl(0.11, 0.26), graphite));
-for (const z of [-0.131, 0.131]) { L3.add(mesh(zCyl(0.08, 0.004), shell, 0, 0, z)); L3.add(mesh(new THREE.TorusGeometry(0.095, 0.0045, 8, 64), coral, 0, 0, z)); }
-L3.add(mesh(new THREE.CylinderGeometry(0.08, 0.09, 0.2, 40), shell, 0, 0.1, 0));
-// forearm roll (J4) + forearm upper
-L4.add(mesh(new THREE.CylinderGeometry(0.083, 0.083, 0.018, 40), coral, 0, 0.0, 0));
-L4.add(mesh(new THREE.CapsuleGeometry(0.065, 0.26, 8, 32), shell, 0, 0.19, 0));
-// wrist (J5)
-L5.add(mesh(zCyl(0.07, 0.16), graphite));
-for (const z of [-0.081, 0.081]) L5.add(mesh(new THREE.TorusGeometry(0.058, 0.0035, 8, 48), coral, 0, 0, z));
-L5.add(mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.08, 32), shell, 0, 0.05, 0));
-// flange (J6) + gripper
-L6.add(mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.03, 32), coral, 0, 0.0, 0));
-L6.add(mesh(new THREE.BoxGeometry(0.15, 0.04, 0.07), graphite, 0, 0.035, 0));
-L6.add(mesh(new THREE.BoxGeometry(0.152, 0.006, 0.072), led, 0, 0.056, 0));
-const fingers = [-1, 1].map(s => { const f = mesh(new THREE.BoxGeometry(0.018, 0.11, 0.05), rubber, s * 0.06, 0.11, 0); L6.add(f); return { f, s }; });
 let gripOpen = 1, gripTarget = 1;
-function setGrip(open) { for (const { f, s } of fingers) f.position.x = s * (0.049 + 0.03 * open); }
+const setGrip = open => robot.setFingers(0.051 + 0.03 * open);
+
+// elastic harness: rubber cables clipped along the back of the arm, a coiled air hose to the gripper
+const A = robot.anchors;
+const rubberMat = new THREE.MeshStandardMaterial({ color: 0x151619, roughness: 0.62 });
+const coralMat = new THREE.MeshStandardMaterial({ color: 0xff6b4a, roughness: 0.5 });
+const hoseMat = new THREE.MeshPhysicalMaterial({ color: 0x19d3c5, roughness: 0.25, clearcoat: 0.6, transparent: true, opacity: 0.85 });
+const spans = [['base', 'turret', 1.22], ['turret', 'upperA', 1.32], ['upperA', 'upperB', 1.04], ['upperB', 'elbow', 1.38], ['elbow', 'foreA', 1.2], ['foreA', 'foreB', 1.04]];
+const cables = [];
+scene.updateMatrixWorld(true);
+for (const [a, b, slack] of spans) {
+  cables.push(new Cable(scene, { from: A[a], to: A[b], fromOffset: new THREE.Vector3(0, 0.012, 0.004), toOffset: new THREE.Vector3(0, 0.012, 0.004), slack, radius: 0.0105, material: rubberMat, segments: 20 }));
+  cables.push(new Cable(scene, { from: A[a], to: A[b], fromOffset: new THREE.Vector3(0, -0.012, 0.022), toOffset: new THREE.Vector3(0, -0.012, 0.022), slack: slack * 1.02, radius: 0.0065, material: coralMat, segments: 20, stiffness: 0.7 }));
+}
+cables.push(new Cable(scene, { from: A.foreB, to: A.tool, slack: 1.3, radius: 0.0055, material: hoseMat, segments: 22, coil: 8, coilRadius: 0.017, stiffness: 0.55, bend: 0.2 }));
+const cableColliders = [[1, 0.147, 0.17], [2, 0.124, 0.145], [4, 0.082, 0.095]].map(([i, r, h]) => ({ obj: links[i], inv: new THREE.Matrix4(), r, h }));
+cables.forEach(c => c.colliders = cableColliders);
+function stepCables(dt) {
+  scene.updateMatrixWorld();
+  for (const c of cableColliders) c.inv.copy(c.obj.matrixWorld).invert();
+  const h = Math.min(dt, 1 / 30) / 2;
+  for (const c of cables) { c.step(h); c.step(h); c.render(); }
+}
 
 // joint frames (lesson 1)
 const frameAxes = links.map(l => { const a = new THREE.AxesHelper(0.16); a.material.depthTest = false; a.renderOrder = 10; l.add(a); return a; });
@@ -215,7 +115,6 @@ const targetHalo = new THREE.Mesh(new THREE.SphereGeometry(0.075, 32, 16), new T
 const targetStem = new THREE.Mesh(new THREE.CylinderGeometry(0.002, 0.002, 1, 6), new THREE.MeshBasicMaterial({ color: 0xff6b4a, transparent: true, opacity: 0.45 }));
 target.add(targetBall, targetHalo); scene.add(target, targetStem);
 target.position.set(0.75, 0.55, 0.15);
-const REACH = 0.6 + 0.2 + 0.38 + 0.1 + 0.15;
 const envelope = new THREE.Mesh(new THREE.SphereGeometry(REACH, 48, 24), new THREE.MeshBasicMaterial({ color: 0x19d3c5, wireframe: true, transparent: true, opacity: 0.08, depthWrite: false }));
 envelope.position.set(0, 0.4, 0); scene.add(envelope);
 
@@ -237,7 +136,12 @@ function tracePush(p) {
 // ---------- post ----------
 const Pipeline = THREE.RenderPipeline || THREE.PostProcessing;
 const post = new Pipeline(renderer);
+const prePass = pass(scene, camera);
+prePass.setMRT(mrt({ output: normalView }));
+const aoPass = ao(prePass.getTextureNode('depth'), prePass.getTextureNode(), camera);
+aoPass.resolutionScale = 0.5;
 const sp = pass(scene, camera);
+sp.contextNode = builtinAOContext(aoPass.getTextureNode().sample(screenUV).r);
 const col = sp.getTextureNode('output');
 post.outputNode = col.add(bloom(col, 0.22, 0.25, 1.1));
 
@@ -351,6 +255,7 @@ function setLesson(l) {
   if (l === 'fk') { syncSliders(); setState('Move the sliders'); }
   if (l === 'ik') { traceReset(); if (prog.held < 0) gripTarget = 1; setState('Drag the target'); }
   if (l === 'pp') { resetCell(); }
+  if (l === 'anat') enterAnatomy(); else setExplodeTarget(0);
   controls.autoRotate = false;
 }
 $$('.tabs button').forEach(b => b.onclick = () => setLesson(b.dataset.lesson));
@@ -387,6 +292,51 @@ function openMap() { $('#roadmap').hidden = false; }
 $('#openmap').onclick = openMap;
 $('#closemap').onclick = () => $('#roadmap').hidden = true;
 addEventListener('keydown', e => { if (e.key === 'Escape') $('#roadmap').hidden = true; });
+
+// ---------- anatomy: exploded joint drives ----------
+const ANAT = [0, rad(-22), rad(-70), 0, rad(-60), 0];
+let explodeT = 0, explodeV = 0, camTween = 0, selected = null;
+const camFrom = { p: new THREE.Vector3(), t: new THREE.Vector3() }, camTo = { p: new THREE.Vector3(2.05, 1.05, 1.15), t: new THREE.Vector3(0.0, 0.8, 0.42) };
+const tagsEl = $('#tags');
+const tags = robot.labels.map((L, i) => {
+  const el = document.createElement('button'); el.className = 'tag'; el.innerHTML = '<i></i><em></em><b>' + L.title + '</b>';
+  el.onclick = () => selectPart(i); tagsEl.appendChild(el); return el;
+});
+$('#parts').innerHTML = robot.labels.map((L, i) => '<li><button data-i="' + i + '"><i>' + String(i + 1).padStart(2, '0') + '</i>' + L.title + '</button></li>').join('');
+$$('#parts button').forEach(b => b.onclick = () => selectPart(+b.dataset.i));
+function selectPart(i) {
+  selected = robot.labels[i];
+  if (explodeT < 0.5) setExplodeTarget(1);
+  $$('#parts button').forEach((b, k) => b.classList.toggle('on', k === i));
+  tags.forEach((t, k) => t.classList.toggle('on', k === i));
+  $('#partinfo').innerHTML = '<b>' + selected.title + '</b><span>' + selected.text + '</span>';
+}
+function setExplodeTarget(e) {
+  explodeT = e; $('#explode').value = Math.round(e * 100); $('#explodeOut').textContent = Math.round(e * 100) + '%';
+  $('#explodeBtn').textContent = e > 0.5 ? 'Assemble' : 'Explode the arm';
+}
+$('#explode').oninput = e => setExplodeTarget(+e.target.value / 100);
+$('#explodeBtn').onclick = () => setExplodeTarget(explodeT > 0.5 ? 0 : 1);
+function enterAnatomy() {
+  camFrom.p.copy(camera.position); camFrom.t.copy(controls.target); camTween = 1e-6;
+  setState('Anatomy · shoulder drive J2');
+  setTimeout(() => { if (lesson === 'anat' && explodeT === 0) setExplodeTarget(1); }, 700);
+}
+const _tv = new THREE.Vector3();
+function updateTags() {
+  const show = lesson === 'anat' && explodeV > 0.55 && $('#labelsOn').checked;
+  tagsEl.style.display = show ? '' : 'none';
+  robot.labels.forEach(L => L.obj.scale.setScalar(1));
+  if (!show) return;
+  const r = canvas.getBoundingClientRect();
+  robot.labels.forEach((L, i) => {
+    L.obj.getWorldPosition(_tv); _tv.y += 0.02; _tv.project(camera);
+    tags[i].style.left = (r.left + (_tv.x * 0.5 + 0.5) * r.width) + 'px';
+    tags[i].style.top = (r.top + (-_tv.y * 0.5 + 0.5) * r.height + (i % 2 ? -26 : 26)) + 'px';
+    tags[i].style.opacity = _tv.z < 1 ? 1 : 0;
+  });
+  if (selected) selected.obj.scale.setScalar(1 + 0.05 * (0.5 + 0.5 * Math.sin(performance.now() / 180)));
+}
 
 // drag the IK target
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), dragPlane = new THREE.Plane(), hit = new THREE.Vector3();
@@ -432,7 +382,7 @@ $('#start').onclick = () => {
 
 function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
 addEventListener('resize', resize);
-window.__axis = { renderer, capture: null };
+window.__axis = { renderer, capture: null, camera, controls, robot, cables };
 
 // ---------- frame ----------
 setLesson('fk'); controls.autoRotate = true; $('#lessons').hidden = true; $('#telemetry').hidden = true;
@@ -448,6 +398,7 @@ renderer.setAnimationLoop(() => {
       fk(q, tcp); tracePush(tcp);
       targetBall.material.color.set(err > 0.01 ? '#ffb347' : '#ff6b4a').multiplyScalar(2);
     } else if (lesson === 'pp') { stepProgram(dt); fk(q, tcp); if (prog.running) tracePush(tcp); }
+    else if (lesson === 'anat') { for (let j = 0; j < N; j++) q[j] += (ANAT[j] - q[j]) * (1 - Math.exp(-dt * 3)); gripTarget = 1; }
   } else { // idle demo behind the intro: the arm draws a slow figure in the air
     idleT += dt;
     const p = new THREE.Vector3(0.68 + 0.12 * Math.sin(idleT * 0.7), 0.7 + 0.18 * Math.sin(idleT * 1.4), 0.32 * Math.sin(idleT * 0.7 + 1));
@@ -455,7 +406,9 @@ renderer.setAnimationLoop(() => {
   }
 
   // pose the geometry from the joint vector
-  for (let i = 0; i < N; i++) links[i].quaternion.setFromAxisAngle(JOINTS[i].axis, q[i]);
+  explodeV += (explodeT - explodeV) * (1 - Math.exp(-dt * 2.2)); robot.setExplode(explodeV < 0.001 ? 0 : explodeV);
+  robot.pose(q); stepCables(dt); updateTags();
+  if (camTween > 0) { camTween = Math.min(1, camTween + dt / 1.4); const k = quintic(camTween); camera.position.lerpVectors(camFrom.p, camTo.p, k); controls.target.lerpVectors(camFrom.t, camTo.t, k); if (camTween >= 1) camTween = 0; }
   gripOpen += (gripTarget - gripOpen) * (1 - Math.exp(-dt * 12)); setGrip(gripOpen);
   target.position && targetStem.position.set(target.position.x, target.position.y / 2, target.position.z);
   targetStem.scale.y = Math.max(target.position.y, 0.001);
@@ -471,12 +424,12 @@ renderer.setAnimationLoop(() => {
     }
     // report in a right-handed robot frame: X forward, Y left, Z up
     $('#tx').textContent = Math.round(tcp.x * 1000); $('#ty').textContent = Math.round(-tcp.z * 1000); $('#tz').textContent = Math.round(tcp.y * 1000);
-    $('#err').textContent = lesson === 'ik' || lesson === 'pp' ? (lastErr * 1000).toFixed(1) + ' mm' : '—';
+    $('#err').textContent = lesson === 'ik' || lesson === 'pp' ? (ikState.err * 1000).toFixed(1) + ' mm' : '—';
     const w = manipulability(q);
     $('#manip').textContent = w.toFixed(3);
     $('#manipbar').style.width = clamp(w / 0.25 * 100, 2, 100) + '%';
     if (lesson === 'ik') {
-      if (lastErr > 0.01) setState('Out of reach · closest pose shown', true);
+      if (ikState.err > 0.01) setState('Out of reach · closest pose shown', true);
       else if (w < 0.03) setState('Near a singularity', true);
       else setState('On target');
     }
