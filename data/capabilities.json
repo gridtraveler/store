@@ -1,0 +1,50 @@
+{
+  "intro": "Engineering for graphics, visualization and real-time 3D: from the math and the GPU up to tools people use every day.",
+  "groups": [
+    {
+      "discipline": "Graphics & GPU",
+      "blurb": "Rendering pipelines and shaders, written by hand.",
+      "skills": "OpenGL (core profile) and GLSL\nCustom shaders, framebuffers, instancing\nWebGPU / WebGL, Vulkan concepts\nGPU debugging and frame capture"
+    },
+    {
+      "discipline": "3D math & numerics",
+      "blurb": "The math under every camera, mesh and simulation.",
+      "skills": "Linear algebra, transforms, quaternions\nProjection, picking, spatial structures\nNumerical methods, interpolation, solvers\nPrecision and stability in large scenes"
+    },
+    {
+      "discipline": "Multithreading & performance",
+      "blurb": "Fast, responsive software on every core.",
+      "skills": "std::thread, atomics, task systems\nQt concurrency and signals/slots\nOpenMP parallel loops\nProfiling hot paths and memory"
+    },
+    {
+      "discipline": "Cross-platform & large codebases",
+      "blurb": "Shipping on Windows, Linux and macOS, in old and new code.",
+      "skills": "CMake, cross-platform builds\nLarge-scale and legacy C++ modernization\nRefactoring with tests in place\nCI on several platforms"
+    },
+    {
+      "discipline": "Scientific & CAD visualization",
+      "blurb": "Turning large technical data into images people can trust.",
+      "skills": "Geoscience and seismic data\nVolume and image rendering\nCAD models and simulation output\nInteractive 2D/3D viewers"
+    },
+    {
+      "discipline": "Python / C++ integration",
+      "blurb": "C++ speed with Python reach.",
+      "skills": "pybind11 / CPython bindings\nEmbedding Python for scripting\nNumPy interop, zero-copy buffers\nHoudini and Unreal Python tools"
+    },
+    {
+      "discipline": "Java",
+      "blurb": "Services and desktop tools on the JVM.",
+      "skills": "Core Java and concurrency\nJNI bridges to native code\nDesktop and server applications"
+    },
+    {
+      "discipline": "Systems, file I/O & profiling",
+      "blurb": "Knowing what the machine is actually doing.",
+      "skills": "Processes, memory, virtual memory\nFast file I/O and binary formats\nProfilers, tracing, flame graphs\nDebugging crashes and leaks"
+    },
+    {
+      "discipline": "Networking & IPC",
+      "blurb": "Programs that talk to each other reliably.",
+      "skills": "TCP/UDP sockets, HTTP/WebSocket\nShared memory, pipes, message queues\nClient/server and real-time sync"
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "siteName": "Wanderframe Studio",
+  "tagline": "Photos, films, art and worlds from a lifetime of travel and making.",
+  "currency": "USD",
+  "categories": {
+    "photo": "Photos",
+    "video": "Videos",
+    "art": "Art",
+    "projection": "Projection & Dome",
+    "game": "Games",
+    "unreal": "Unreal Assets"
+  },
+  "channels": [
+    "Brand identity",
+    "Print",
+    "Out-of-home",
+    "Social",
+    "Digital",
+    "Web",
+    "Film",
+    "Packaging",
+    "Retail",
+    "Experiential",
+    "Projection"
+  ],
+  "disciplines": [
+    "Graphics & GPU",
+    "3D math & numerics",
+    "Multithreading & performance",
+    "Cross-platform & large codebases",
+    "Scientific & CAD visualization",
+    "Python / C++ integration",
+    "Java",
+    "Systems, file I/O & profiling",
+    "Networking & IPC",
+    "Real-time 3D & Unreal",
+    "Web & full-stack"
+  ],
+  "static": true,
+  "checkoutName": "Payhip",
+  "contactUrl": "",
+  "auth": {},
+  "stripe": false,
+  "paypalClientId": null,
+  "btcpay": false,
+  "demo": false
+}

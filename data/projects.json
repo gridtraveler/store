@@ -1,0 +1,129 @@
+[
+  {
+    "id": "329d9357a1",
+    "images": [],
+    "channels": [],
+    "palette": [],
+    "createdAt": "2026-12-08T13:34:34.649Z",
+    "title": "Sample — Seismic volume viewer",
+    "client": "Sample client (replace me)",
+    "year": "2024",
+    "role": "Lead graphics engineer",
+    "agency": "3 engineers",
+    "summary": "Generated sample. An interactive viewer for multi-gigabyte seismic volumes: slice, render and pick in real time on a laptop GPU.",
+    "challenge": "Geoscientists waited minutes to open each survey, and the old viewer froze while slicing.",
+    "strategy": "Stream bricks of the volume on worker threads and render them as 3D textures, so only what is on screen lives on the GPU.",
+    "idea": "An out-of-core brick cache keyed by view frustum and level of detail.",
+    "architecture": "Loader threads (std::thread pool) decode SEG-Y into 64³ bricks.\n\nA lock-free queue hands bricks to the render thread, which uploads them into a texture atlas and ray-marches in a GLSL fragment shader.\n\nA pybind11 module exposes the scene so analysts can script views from Python.",
+    "performance": "Open time: 3 min → 4 s for a 12 GB survey.\nSlicing: 9 fps → 60 fps on integrated graphics.\nMemory: capped at 1.5 GB regardless of survey size.",
+    "kind": "engineering",
+    "disciplines": [
+      "Graphics & GPU",
+      "Multithreading & performance",
+      "Scientific & CAD visualization",
+      "Python / C++ integration"
+    ],
+    "stack": [
+      "C++17",
+      "OpenGL 4.5",
+      "GLSL",
+      "Qt 6",
+      "OpenMP",
+      "pybind11",
+      "CMake"
+    ],
+    "links": [
+      {
+        "label": "Source code",
+        "url": "https://example.com/repo"
+      },
+      {
+        "label": "example.com/demo",
+        "url": "https://example.com/demo"
+      }
+    ],
+    "execution": "",
+    "results": "",
+    "typography": "",
+    "imagery": "",
+    "cover": null
+  },
+  {
+    "id": "ccfd7b8863",
+    "images": [
+      {
+        "id": "2e30ac5a10",
+        "type": "image",
+        "src": "media/w_ccfd7b8863_2e30ac5a10.jpg",
+        "thumb": "media/w_ccfd7b8863_2e30ac5a10_t.jpg",
+        "aspect": 1.7778,
+        "channel": "Out-of-home",
+        "caption": ""
+      },
+      {
+        "id": "90e8d7bd74",
+        "type": "image",
+        "src": "media/w_ccfd7b8863_90e8d7bd74.jpg",
+        "thumb": "media/w_ccfd7b8863_90e8d7bd74_t.jpg",
+        "aspect": 1.4995,
+        "channel": "Social",
+        "caption": "Sample social post"
+      },
+      {
+        "id": "1bec415442",
+        "type": "image",
+        "src": "media/w_ccfd7b8863_1bec415442.jpg",
+        "thumb": "media/w_ccfd7b8863_1bec415442_t.jpg",
+        "aspect": 1,
+        "channel": "Social",
+        "caption": "Sample story frame"
+      },
+      {
+        "id": "15a01aa8f2",
+        "type": "image",
+        "src": "media/w_ccfd7b8863_15a01aa8f2.jpg",
+        "thumb": "media/w_ccfd7b8863_15a01aa8f2_t.jpg",
+        "aspect": 0.8,
+        "channel": "Out-of-home",
+        "caption": ""
+      }
+    ],
+    "channels": [
+      "Brand identity",
+      "Out-of-home",
+      "Social",
+      "Film",
+      "Digital"
+    ],
+    "palette": [
+      "#0E0E10",
+      "#FFCF3F",
+      "#2B3A67",
+      "#F3F3F1"
+    ],
+    "createdAt": "2026-12-08T08:57:59.664Z",
+    "title": "Sample — Northbound: a new identity for a coastal rail line",
+    "client": "Sample client",
+    "year": "2025",
+    "role": "Creative direction, identity design, campaign art direction",
+    "agency": "",
+    "summary": "Placeholder case study showing the layout. Replace it with your own campaign or identity project in Admin > Portfolio.",
+    "challenge": "Describe the brief: the business problem, the audience, and what needed to change.",
+    "strategy": "Describe the insight and the strategic idea that unlocked the work.",
+    "idea": "Describe the creative idea and how it connects strategy to the visual system.",
+    "execution": "Describe the rollout across channels and how the campaign system kept every touchpoint consistent.",
+    "results": "Outcomes, metrics, awards and press go here.",
+    "typography": "Segoe UI — headlines and wayfinding\nGeorgia — editorial body copy",
+    "imagery": "Describe the photography style, grid, composition rules and how the system flexes from a phone screen to a 48-sheet poster.",
+    "coverId": "2e30ac5a10",
+    "cover": {
+      "id": "2e30ac5a10",
+      "type": "image",
+      "src": "media/w_ccfd7b8863_2e30ac5a10.jpg",
+      "thumb": "media/w_ccfd7b8863_2e30ac5a10_t.jpg",
+      "aspect": 1.7778,
+      "channel": "Out-of-home",
+      "caption": ""
+    }
+  }
+]

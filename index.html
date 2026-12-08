@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta name="wf-static" content="1">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wanderframe Studio</title>
+  <meta name="description" content="Photos, films, art and worlds from a lifetime of travel and making.">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="#/" class="logo" id="logo">Store</a>
+      <nav class="mainnav" id="mainnav"></nav>
+      <div class="topbar-right">
+        <a href="#/orders" class="navlink">My downloads</a>
+        <a href="#/account" class="navlink acct" id="acctlink">Sign in</a>
+        <a href="#/cart" class="cartbtn" aria-label="Cart">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M7 18a2 2 0 1 0 0 4 2 2 0 0 0 0-4Zm10 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4ZM5.2 4H2V2h4.8l.9 2H22l-3.6 9H8.1l-1 2H20v2H4l2.6-5.1L5.2 4Z"/></svg>
+          <span class="cartcount" id="cartcount">0</span>
+        </a>
+      </div>
+    </div>
+    <form class="searchbar" id="searchbar">
+      <input id="q" type="search" placeholder="Search places, trips, subjects, art…" autocomplete="off">
+      <select id="qcat" aria-label="Type"></select>
+      <button type="submit" aria-label="Search">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+      </button>
+    </form>
+  </header>
+  <main id="view"></main>
+  <footer class="footer">
+    <div><strong id="footname">Store</strong> · <span id="foottag"></span></div>
+    <div class="footlinks"><a href="#/license">License</a><a href="#/orders" class="srv">Find my order</a><a href="/admin" class="srv">Owner sign in</a></div>
+  </footer>
+  <div id="toast" class="toast"></div>
+  <script src="app.js" type="module"></script>
+</body>
+</html>

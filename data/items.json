@@ -1,0 +1,344 @@
+[
+  {
+    "id": "8e751a79c4",
+    "title": "IMG 3491",
+    "description": "sand",
+    "category": "photo",
+    "specs": "",
+    "price": 999,
+    "prices": {
+      "personal": 999,
+      "commercial": 2999,
+      "extended": 9999
+    },
+    "preview": "media/8e751a79c4.jpg",
+    "previewType": "image",
+    "thumb": "media/8e751a79c4_t.jpg",
+    "width": 3264,
+    "height": 2448,
+    "aspect": 1.3333,
+    "format": "JPG",
+    "fileSize": 4572269,
+    "license": "Personal, Commercial or Extended license (pick above). One payment, worldwide, no time limit. Resale or redistribution of the file itself is not allowed.",
+    "featured": false,
+    "createdAt": "2026-12-08T09:20:07.952Z",
+    "buy": {
+      "personal": "",
+      "commercial": "",
+      "extended": ""
+    },
+    "play": ""
+  },
+  {
+    "id": "a795975cf8",
+    "title": "Sample — Skyhop (indie game)",
+    "description": "Generated sample item. Delete it in Admin > Catalog once you have uploaded your own work.",
+    "category": "game",
+    "trip": "",
+    "location": "",
+    "year": "2024",
+    "tags": [
+      "game",
+      "platformer",
+      "pc",
+      "indie"
+    ],
+    "specs": "",
+    "price": 799,
+    "prices": {
+      "personal": 799,
+      "commercial": 2399,
+      "extended": 7999
+    },
+    "preview": "media/a795975cf8.jpg",
+    "previewType": "image",
+    "thumb": "media/a795975cf8_t.jpg",
+    "width": 1920,
+    "height": 1080,
+    "aspect": 1.7778,
+    "format": "ZIP",
+    "fileSize": 60,
+    "license": "Personal, Commercial or Extended license (pick above). One payment, worldwide, no time limit. Resale or redistribution of the file itself is not allowed.",
+    "featured": false,
+    "createdAt": "2026-12-08T08:17:34.411Z",
+    "buy": {
+      "personal": "",
+      "commercial": "",
+      "extended": ""
+    },
+    "play": ""
+  },
+  {
+    "id": "258ed4fbdb",
+    "title": "Sample — Low-poly forest pack (UE5)",
+    "description": "Generated sample item. Delete it in Admin > Catalog once you have uploaded your own work.",
+    "category": "unreal",
+    "trip": "",
+    "location": "",
+    "year": "2024",
+    "tags": [
+      "unreal engine",
+      "environment",
+      "low poly",
+      "forest"
+    ],
+    "specs": "",
+    "price": 2499,
+    "prices": {
+      "personal": 2499,
+      "commercial": 7499,
+      "extended": 24999
+    },
+    "preview": "media/258ed4fbdb.jpg",
+    "previewType": "image",
+    "thumb": "media/258ed4fbdb_t.jpg",
+    "width": 1920,
+    "height": 1080,
+    "aspect": 1.7778,
+    "format": "ZIP",
+    "fileSize": 60,
+    "license": "Personal, Commercial or Extended license (pick above). One payment, worldwide, no time limit. Resale or redistribution of the file itself is not allowed.",
+    "featured": false,
+    "createdAt": "2026-12-08T08:17:34.310Z",
+    "buy": {
+      "personal": "",
+      "commercial": "",
+      "extended": ""
+    },
+    "play": "",
+    "needsPlayLink": true
+  },
+  {
+    "id": "a38a3c64c9",
+    "title": "Sample — Neon dreams (digital painting)",
+    "description": "Generated sample item. Delete it in Admin > Catalog once you have uploaded your own work.",
+    "category": "art",
+    "trip": "",
+    "location": "",
+    "year": "2023",
+    "tags": [
+      "digital art",
+      "neon",
+      "abstract"
+    ],
+    "specs": "",
+    "price": 2900,
+    "prices": {
+      "personal": 2900,
+      "commercial": 8699,
+      "extended": 28999
+    },
+    "preview": "media/a38a3c64c9.jpg",
+    "previewType": "image",
+    "thumb": "media/a38a3c64c9_t.jpg",
+    "width": 2400,
+    "height": 3200,
+    "aspect": 0.75,
+    "format": "JPG",
+    "fileSize": 101503,
+    "license": "Personal, Commercial or Extended license (pick above). One payment, worldwide, no time limit. Resale or redistribution of the file itself is not allowed.",
+    "featured": false,
+    "createdAt": "2026-12-08T08:17:34.212Z",
+    "buy": {
+      "personal": "",
+      "commercial": "",
+      "extended": ""
+    },
+    "play": ""
+  },
+  {
+    "id": "6ff57b5b3a",
+    "title": "Sample — Rice terraces",
+    "description": "Generated sample item. Delete it in Admin > Catalog once you have uploaded your own work.",
+    "category": "photo",
+    "trip": "Bali 2022",
+    "location": "Tegallalang, Bali",
+    "year": "2022",
+    "tags": [
+      "green",
+      "terraces",
+      "asia",
+      "travel"
+    ],
+    "specs": "",
+    "price": 1100,
+    "prices": {
+      "personal": 1100,
+      "commercial": 3299,
+      "extended": 10999
+    },
+    "preview": "media/6ff57b5b3a.jpg",
+    "previewType": "image",
+    "thumb": "media/6ff57b5b3a_t.jpg",
+    "width": 2000,
+    "height": 2000,
+    "aspect": 1,
+    "format": "JPG",
+    "fileSize": 62112,
+    "license": "Personal, Commercial or Extended license (pick above). One payment, worldwide, no time limit. Resale or redistribution of the file itself is not allowed.",
+    "featured": false,
+    "createdAt": "2026-12-08T08:17:33.965Z",
+    "buy": {
+      "personal": "",
+      "commercial": "",
+      "extended": ""
+    },
+    "play": ""
+  },
+  {
+    "id": "e51f5fbb4d",
+    "title": "Sample — Glacier lagoon",
+    "description": "Generated sample item. Delete it in Admin > Catalog once you have uploaded your own work.",
+    "category": "photo",
+    "trip": "Iceland 2019",
+    "location": "Jökulsárlón, Iceland",
+    "year": "2019",
+    "tags": [
+      "glacier",
+      "ice",
+      "water",
+      "landscape"
+    ],
+    "specs": "",
+    "price": 1400,
+    "prices": {
+      "personal": 1400,
+      "commercial": 4199,
+      "extended": 13999
+    },
+    "preview": "media/e51f5fbb4d.jpg",
+    "previewType": "image",
+    "thumb": "media/e51f5fbb4d_t.jpg",
+    "width": 3000,
+    "height": 2000,
+    "aspect": 1.4995,
+    "format": "JPG",
+    "fileSize": 84681,
+    "license": "Personal, Commercial or Extended license (pick above). One payment, worldwide, no time limit. Resale or redistribution of the file itself is not allowed.",
+    "featured": false,
+    "createdAt": "2026-12-08T08:17:33.739Z",
+    "buy": {
+      "personal": "",
+      "commercial": "",
+      "extended": ""
+    },
+    "play": ""
+  },
+  {
+    "id": "75ada40d88",
+    "title": "Sample — Northern lights",
+    "description": "Generated sample item. Delete it in Admin > Catalog once you have uploaded your own work.",
+    "category": "photo",
+    "trip": "Iceland 2019",
+    "location": "Vík, Iceland",
+    "year": "2019",
+    "tags": [
+      "aurora",
+      "night",
+      "landscape",
+      "stars"
+    ],
+    "specs": "",
+    "price": 1900,
+    "prices": {
+      "personal": 1900,
+      "commercial": 5699,
+      "extended": 18999
+    },
+    "preview": "media/75ada40d88.jpg",
+    "previewType": "image",
+    "thumb": "media/75ada40d88_t.jpg",
+    "width": 2400,
+    "height": 3000,
+    "aspect": 0.8,
+    "format": "JPG",
+    "fileSize": 99297,
+    "license": "Personal, Commercial or Extended license (pick above). One payment, worldwide, no time limit. Resale or redistribution of the file itself is not allowed.",
+    "featured": true,
+    "createdAt": "2026-12-08T08:17:33.538Z",
+    "buy": {
+      "personal": "",
+      "commercial": "",
+      "extended": ""
+    },
+    "play": ""
+  },
+  {
+    "id": "9cdf7de3ce",
+    "title": "Sample — Desert dunes",
+    "description": "Generated sample item. Delete it in Admin > Catalog once you have uploaded your own work.",
+    "category": "photo",
+    "trip": "Morocco 2021",
+    "location": "Merzouga, Morocco",
+    "year": "2021",
+    "tags": [
+      "desert",
+      "dunes",
+      "sand",
+      "sunset"
+    ],
+    "specs": "",
+    "price": 1200,
+    "prices": {
+      "personal": 1200,
+      "commercial": 3599,
+      "extended": 11999
+    },
+    "preview": "media/9cdf7de3ce.jpg",
+    "previewType": "image",
+    "thumb": "media/9cdf7de3ce_t.jpg",
+    "width": 3200,
+    "height": 1800,
+    "aspect": 1.7778,
+    "format": "JPG",
+    "fileSize": 84475,
+    "license": "Personal, Commercial or Extended license (pick above). One payment, worldwide, no time limit. Resale or redistribution of the file itself is not allowed.",
+    "featured": false,
+    "createdAt": "2026-12-08T08:17:33.290Z",
+    "buy": {
+      "personal": "",
+      "commercial": "",
+      "extended": ""
+    },
+    "play": ""
+  },
+  {
+    "id": "270746c4b8",
+    "title": "Sample — Fjord at dawn",
+    "description": "Generated sample item. Delete it in Admin > Catalog once you have uploaded your own work.",
+    "category": "photo",
+    "trip": "Norway 2018",
+    "location": "Geiranger, Norway",
+    "year": "2018",
+    "tags": [
+      "fjord",
+      "mountains",
+      "dawn",
+      "water"
+    ],
+    "specs": "",
+    "price": 1400,
+    "prices": {
+      "personal": 1400,
+      "commercial": 4199,
+      "extended": 13999
+    },
+    "preview": "media/270746c4b8.jpg",
+    "previewType": "image",
+    "thumb": "media/270746c4b8_t.jpg",
+    "width": 3000,
+    "height": 2000,
+    "aspect": 1.4995,
+    "format": "JPG",
+    "fileSize": 91930,
+    "license": "Personal, Commercial or Extended license (pick above). One payment, worldwide, no time limit. Resale or redistribution of the file itself is not allowed.",
+    "featured": true,
+    "createdAt": "2026-12-08T08:17:33.088Z",
+    "buy": {
+      "personal": "",
+      "commercial": "",
+      "extended": ""
+    },
+    "play": ""
+  }
+]
