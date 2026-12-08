@@ -363,3 +363,10 @@ body.static .cartbtn, body.static .topbar-right .navlink, body.static .footlinks
 .soon { background: var(--mist); border-radius: 10px; padding: 14px 16px; margin: 6px 0 14px; line-height: 1.5; }
 .checkout-note { margin: 10px 0 0; font-size: 13px; }
 .player.ext { aspect-ratio: auto; flex-direction: row; flex-wrap: wrap; padding: 28px 18px; }
+
+/* embedded YouTube / Vimeo videos */
+.videos { display: grid; gap: 14px; }
+.vframe { position: relative; aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; background: #000; }
+.vframe iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.cs-video { padding-top: 8px; padding-bottom: 8px; }
+.tile .vbadge { position: absolute; right: 8px; top: 8px; background: rgba(0,0,0,.65); color: #fff; font-size: 11px; font-weight: 600; padding: 3px 7px; border-radius: 999px; pointer-events: none; }

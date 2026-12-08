@@ -78,7 +78,7 @@ function tile(i, h = 230) {
   const ar = i.aspect || 1.5;
   const badge = i.category === 'photo' ? '' : `<span class="badge">${ICON[i.category] || ''}${esc(i.category === 'projection' ? 'Projection / Dome' : catName(i.category).replace(/s$/, ''))}</span>`;
   return `<a class="tile" href="#/item/${i.id}" style="flex-grow:${ar * 100};width:${ar * h}px">
-    <i style="padding-bottom:${100 / ar}%"></i>${media(i)}${badge}
+    <i style="padding-bottom:${100 / ar}%"></i>${media(i)}${badge}${videoList(i).length ? '<span class="vbadge">▶ Video</span>' : ''}
     <div class="ov"><b>${esc(i.title)}</b>
       <div class="row"><span class="price">${money(i.price)}</span>
       ${STATIC ? '<span class="add">View</span>' : `<button class="add ${cart.has(i.id) ? 'in' : ''}" data-add="${i.id}">${cart.has(i.id) ? 'In cart ✓' : '+ Cart'}</button>`}</div>
@@ -167,6 +167,21 @@ function browse(p) {
   $('#q').value = p.q || ''; $('#qcat').value = p.cat || '';
 }
 
+// YouTube / Vimeo links ("video": a link or a list of links) become embedded players.
+function videoEmbedUrl(u) {
+  const s = String(u || '').trim();
+  let m = s.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([\w-]{11})/);
+  if (m) return `https://www.youtube-nocookie.com/embed/${m[1]}?rel=0`;
+  m = s.match(/vimeo\.com\/(?:video\/)?(\d+)/);
+  return m ? `https://player.vimeo.com/video/${m[1]}?dnt=1` : '';
+}
+const videoList = x => (Array.isArray(x.video) ? x.video : [x.video]).map(videoEmbedUrl).filter(Boolean);
+function videos(x, title) {
+  const list = videoList(x);
+  if (!list.length) return '';
+  return `<div class="videos">${list.map((src, n) => `<div class="vframe"><iframe src="${esc(src)}" title="${esc(title)}${list.length > 1 ? ` — video ${n + 1}` : ''}" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>`).join('')}</div>`;
+}
+
 function item(id) {
   const i = items.find(x => x.id === id);
   if (!i) { view.innerHTML = `<div class="wrap empty"><h3>This item isn't available</h3><p><a href="#/browse">Browse the store</a></p></div>`; return; }
@@ -182,6 +197,7 @@ function item(id) {
     <div class="item">
       <div>
         <div class="stage">${media(i, { full: true })}</div>
+        ${videoList(i).length ? `<div class="demo"><h3>Watch</h3>${videos(i, i.title)}</div>` : ''}
         ${(i.play || i.webBuild) ? `<div class="demo"><h3>Try it live</h3>${player(i.play ? { url: i.play } : i.webBuild, i.category === 'game' ? 'Play the demo in your browser' : 'Explore it in your browser')}</div>` : ''}
         ${i.description ? `<p class="desc">${esc(i.description)}</p>` : ''}
         ${i.tags?.length ? `<div class="tags">${i.tags.map(t => `<a class="tag" href="#/browse?q=${encodeURIComponent(t)}">${esc(t)}</a>`).join('')}</div>` : ''}
@@ -314,7 +330,7 @@ function work(id) {
       ${eng && p.stack?.length ? `<div class="stack">${p.stack.map(s => `<span>${esc(s)}</span>`).join('')}</div>` : ''}
       ${p.links?.length ? `<div class="cs-links">${p.links.map(l => `<a class="btn btn-ghost" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)} ↗</a>`).join('')}</div>` : ''}
     </header>
-    ${p.cover ? `<div class="cs-cover"><img src="${esc(p.cover.src)}" alt="${esc(p.title)}"></div>` : ''}
+    ${videoList(p).length ? `<div class="cs-cover cs-video wrap">${videos(p, p.title)}</div>` : p.cover ? `<div class="cs-cover"><img src="${esc(p.cover.src)}" alt="${esc(p.title)}"></div>` : ''}
     <div class="wrap">
       ${steps.length ? `<section class="cs-steps">${steps.map(([h, t], n) => `<div><span class="num">0${n + 1}</span><h2>${h}</h2>${para(t)}</div>`).join('')}</section>` : ''}
       ${fonts.length || p.palette?.length || p.imagery ? `<section class="cs-sys"><h2 class="cs-h">Identity system</h2><div class="sys-grid">
