@@ -2,14 +2,15 @@
 // A six-axis arm with real forward kinematics, a damped-least-squares IK solver, joint-space and
 // Cartesian trajectories and a small pick-and-place program, rendered live with three.js WebGPU.
 import * as THREE from 'three/webgpu';
-import { pass, mrt, normalView, screenUV, builtinAOContext } from 'three/tsl';
+import { pass, mrt, normalView, screenUV, screenSize, vec2, float, builtinAOContext } from 'three/tsl';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { ao } from 'three/addons/tsl/display/GTAONode.js';
 import { JOINTS, N, LIM, TOOL, REACH, DOWN, fk, ik, ikState, manipulability, clamp, deg, rad, quintic } from './robot.js';
 import { buildRobot } from './robot-model.js';
-import { Cable } from './cables.js';
+import { Harness, conduitMaterial } from './harness.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -45,7 +46,7 @@ controls.autoRotate = true; controls.autoRotateSpeed = 0.35;
 scene.add(new THREE.HemisphereLight(0xdfe6ff, 0x1a1410, 0.5));
 const key = new THREE.DirectionalLight(0xfff1e0, 1.7);
 key.position.set(3, 5, 2.5); key.castShadow = true;
-key.shadow.mapSize.set(1024, 1024); key.shadow.radius = 3; key.shadow.camera.left = -2.2; key.shadow.camera.right = 2.2; key.shadow.camera.top = 2.2; key.shadow.camera.bottom = -2.2; key.shadow.camera.near = 1; key.shadow.camera.far = 12; key.shadow.bias = -0.0004; key.shadow.normalBias = 0.02;
+key.shadow.mapSize.set(2048, 2048); key.shadow.radius = 2; key.shadow.camera.left = -1.6; key.shadow.camera.right = 1.6; key.shadow.camera.top = 1.6; key.shadow.camera.bottom = -1.6; key.shadow.camera.near = 1; key.shadow.camera.far = 12; key.shadow.bias = -0.0006; key.shadow.normalBias = 0.012;
 scene.add(key);
 const rim = new THREE.DirectionalLight(0xff8a6a, 1.4); rim.position.set(-3, 2.5, -3); scene.add(rim);
 const fill = new THREE.DirectionalLight(0x7fd8ff, 0.5); fill.position.set(-2, 1, 3); scene.add(fill);
@@ -66,26 +67,38 @@ const mesh = (geo, mat, x = 0, y = 0, z = 0) => { const m = sh(new THREE.Mesh(ge
 let gripOpen = 1, gripTarget = 1;
 const setGrip = open => robot.setFingers(0.051 + 0.03 * open);
 
-// elastic harness: rubber cables clipped along the back of the arm, a coiled air hose to the gripper
-const A = robot.anchors;
-const rubberMat = new THREE.MeshStandardMaterial({ color: 0x151619, roughness: 0.62 });
-const coralMat = new THREE.MeshStandardMaterial({ color: 0xff6b4a, roughness: 0.5 });
-const hoseMat = new THREE.MeshPhysicalMaterial({ color: 0x19d3c5, roughness: 0.25, clearcoat: 0.6, transparent: true, opacity: 0.85 });
-const spans = [['base', 'turret', 1.22], ['turret', 'upperA', 1.32], ['upperA', 'upperB', 1.04], ['upperB', 'elbow', 1.38], ['elbow', 'foreA', 1.2], ['foreA', 'foreB', 1.04]];
-const cables = [];
-scene.updateMatrixWorld(true);
-for (const [a, b, slack] of spans) {
-  cables.push(new Cable(scene, { from: A[a], to: A[b], fromOffset: new THREE.Vector3(0, 0.012, 0.004), toOffset: new THREE.Vector3(0, 0.012, 0.004), slack, radius: 0.0105, material: rubberMat, segments: 20 }));
-  cables.push(new Cable(scene, { from: A[a], to: A[b], fromOffset: new THREE.Vector3(0, -0.012, 0.022), toOffset: new THREE.Vector3(0, -0.012, 0.022), slack: slack * 1.02, radius: 0.0065, material: coralMat, segments: 20, stiffness: 0.7 }));
+// dress pack: corrugated conduit clamped to the links (fixed-length elastic rod per free span),
+// collisions against every link volume and between conduits
+const links_ = robot.links, bse = robot.base;
+const clampMat = robot.materials.anod;
+const conduit = new Harness(scene, {
+  radius: 0.0125, material: conduitMaterial(0x15161a), clampMat, colliders: robot.colliders, pitch: 0.0075,
+  clamps: [
+    { obj: bse, p: [-0.31, 0.088, 0], t: [-1, 0, 0], mount: false },
+    { obj: links_[0], p: [-0.215, 0.215, 0.04], t: [0, 1, 0], tOut: [-0.35, 1, 0], mount: [1, 0, 0], standoff: 0.03, slack: 1.16 },
+    { obj: links_[1], p: [-0.16, 0.22, 0], t: [0, 1, 0], tIn: [0.35, 1, 0], mount: [1, 0, 0], standoff: 0.025, slack: 1.2 },
+    { obj: links_[1], p: [-0.145, 0.4, 0], t: [0, 1, 0], tOut: [-0.5, 1, 0.25], mount: [1, 0, 0], standoff: 0.025, free: false },
+    { obj: links_[2], p: [-0.13, -0.02, 0.125], t: [0, 1, 0], tIn: [0.5, 1, 0], mount: [1, 0, 0], standoff: 0.028, slack: 1.3 },
+    { obj: links_[3], p: [-0.092, 0.085, 0], t: [0, 1, 0], mount: [1, 0, 0], standoff: 0.012, slack: 1.12 },
+    { obj: links_[3], p: [-0.088, 0.215, 0], t: [0, 1, 0], mount: [1, 0, 0], standoff: 0.016, free: false },
+  ],
+});
+const airHose = new Harness(scene, {
+  radius: 0.0062, material: new THREE.MeshPhysicalMaterial({ color: 0x2f7fd0, roughness: 0.32, clearcoat: 0.5, clearcoatRoughness: 0.3 }), clampMat, colliders: robot.colliders, samples: 40,
+  clamps: [
+    { obj: links_[3], p: [-0.088, 0.232, 0.0], t: [0, 1, 0], mount: false },
+    { obj: links_[5], p: [-0.094, 0.045, 0], t: [1, 0, 0], mount: false, slack: 1.22 },
+  ],
+});
+const cables = [conduit, airHose];
+conduit.others = [airHose]; airHose.others = [conduit];
+{ // junction block where the conduit splits into the wrist air line
+  const j = new THREE.Mesh(new RoundedBoxGeometry(0.03, 0.03, 0.034, 2, 0.005), robot.materials.anod); j.position.set(-0.088, 0.228, 0); j.castShadow = true; links_[3].add(j);
 }
-cables.push(new Cable(scene, { from: A.foreB, to: A.tool, slack: 1.3, radius: 0.0055, material: hoseMat, segments: 22, coil: 8, coilRadius: 0.017, stiffness: 0.55, bend: 0.2 }));
-const cableColliders = [[1, 0.147, 0.17], [2, 0.124, 0.145], [4, 0.082, 0.095]].map(([i, r, h]) => ({ obj: links[i], inv: new THREE.Matrix4(), r, h }));
-cables.forEach(c => c.colliders = cableColliders);
 function stepCables(dt) {
   scene.updateMatrixWorld();
-  for (const c of cableColliders) c.inv.copy(c.obj.matrixWorld).invert();
-  const h = Math.min(dt, 1 / 30) / 2;
-  for (const c of cables) { c.step(h); c.step(h); c.render(); }
+  airHose.step(dt); conduit.step(dt); airHose.resolve();
+  conduit.render(); airHose.render();
 }
 
 // joint frames (lesson 1)
@@ -141,7 +154,12 @@ prePass.setMRT(mrt({ output: normalView }));
 const aoPass = ao(prePass.getTextureNode('depth'), prePass.getTextureNode(), camera);
 aoPass.resolutionScale = 0.5;
 const sp = pass(scene, camera);
-sp.contextNode = builtinAOContext(aoPass.getTextureNode().sample(screenUV).r);
+// 3x3 tent blur over the half-res AO buffer: removes the GTAO noise pattern (speckle) on smooth paint
+const aoT = aoPass.getTextureNode(), aoPx = vec2(2, 2).div(screenSize);
+let aoSum = float(0);
+for (const [dx, dy, w] of [[0, 0, 4], [1, 0, 2], [-1, 0, 2], [0, 1, 2], [0, -1, 2], [1, 1, 1], [-1, 1, 1], [1, -1, 1], [-1, -1, 1]])
+  aoSum = aoSum.add(aoT.sample(screenUV.add(vec2(dx, dy).mul(aoPx))).r.mul(w / 16));
+sp.contextNode = builtinAOContext(aoSum);
 const col = sp.getTextureNode('output');
 post.outputNode = col.add(bloom(col, 0.22, 0.25, 1.1));
 

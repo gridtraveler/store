@@ -2,6 +2,7 @@
 // Cast links (bevelled extrusions), machined joint housings with bolt circles, finned servo motors,
 // a parallel gripper, and a full joint drive inside each axis for the exploded "anatomy" view.
 import * as THREE from 'three/webgpu';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { JOINTS, N } from './robot.js';
 
 const OFF = JOINTS.map(j => new THREE.Vector3(...j.off));
@@ -18,7 +19,7 @@ function noiseTex(size = 256, lo = 150, hi = 215, seed = 1) {
 export function robotMaterials() {
   const grain = noiseTex();
   return {
-    paint: new THREE.MeshPhysicalMaterial({ color: 0xe6e4df, roughness: 0.48, roughnessMap: grain, metalness: 0.0, clearcoat: 0.35, clearcoatRoughness: 0.45 }),
+    paint: new THREE.MeshPhysicalMaterial({ color: 0xe6e4df, roughness: 0.42, metalness: 0.0, clearcoat: 0.3, clearcoatRoughness: 0.5 }),
     alu: new THREE.MeshPhysicalMaterial({ color: 0xc9cdd3, metalness: 1.0, roughness: 0.3, roughnessMap: grain }),
     anod: new THREE.MeshStandardMaterial({ color: 0x24262c, metalness: 0.75, roughness: 0.36, roughnessMap: grain }),
     steel: new THREE.MeshStandardMaterial({ color: 0xa4a9b0, metalness: 1.0, roughness: 0.24 }),
@@ -45,6 +46,7 @@ function ringGeo(R0, R1, t, seg = 64) { // annulus with thickness, around Z
   const hole = new THREE.Path(); hole.absarc(0, 0, R1, 0, Math.PI * 2, true); s.holes.push(hole);
   return new THREE.ExtrudeGeometry(s, { depth: t, bevelEnabled: false, curveSegments: seg }).translate(0, 0, -t / 2);
 }
+function boltRing(parent, n, r, y, mat) { const b = boltCircle(n, r, 0, mat, 0.006); b.rotation.x = -Math.PI / 2; b.position.y = y + 0.003; parent.add(b); return b; }
 function boltCircle(n, r, z, mat, size = 0.0065) {
   const geo = new THREE.CylinderGeometry(size, size, size * 0.9, 6).rotateX(Math.PI / 2);
   const im = new THREE.InstancedMesh(geo, mat, n); const d = new THREE.Object3D();
@@ -144,89 +146,130 @@ export function buildRobot(scene, mats = robotMaterials()) {
   const drives = [];      // { drive, cover, R, L, axisGroup }
   const anchors = {};
 
-  // base (static): floor plate, bolts, pedestal, connector panel, nameplate
+  // base (static): square foot plate with anchor bolts, pedestal, connector panel, nameplate
   const base = new THREE.Group(); scene.add(base);
-  base.add(M(housingGeo(0.33, 0.03, 0.008).rotateX(-Math.PI / 2), mats.anod, 0, 0.015, 0));
-  { const b = boltCircle(8, 0.29, 0, mats.steel, 0.012); b.rotation.x = -Math.PI / 2; b.position.y = 0.032; base.add(b); }
-  base.add(M(new THREE.LatheGeometry([[0, 0.03], [0.25, 0.03], [0.25, 0.045], [0.215, 0.07], [0.205, 0.13], [0, 0.13]].map(([r, y]) => new THREE.Vector2(r, y)), 64), mats.paint));
-  base.add(M(new THREE.BoxGeometry(0.1, 0.08, 0.16), mats.anod, -0.22, 0.09, 0));
-  for (const z of [-0.04, 0.04]) base.add(M(new THREE.CylinderGeometry(0.018, 0.018, 0.04, 20).rotateZ(Math.PI / 2), mats.steel, -0.285, 0.09, z));
+  { const plate = M(new THREE.BoxGeometry(0.56, 0.028, 0.56), mats.anod, 0, 0.014, 0); base.add(plate);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      base.add(M(new THREE.CylinderGeometry(0.016, 0.016, 0.014, 6), mats.steel, sx * 0.235, 0.035, sz * 0.235));
+      base.add(M(new THREE.CylinderGeometry(0.024, 0.024, 0.004, 24), mats.steel, sx * 0.235, 0.0295, sz * 0.235));
+    } }
+  base.add(M(new THREE.LatheGeometry([[0, 0.028], [0.25, 0.028], [0.25, 0.042], [0.215, 0.07], [0.205, 0.13], [0, 0.13]].map(([r, y]) => new THREE.Vector2(r, y)), 64), mats.paint));
+  base.add(M(new THREE.BoxGeometry(0.08, 0.075, 0.15), mats.anod, -0.235, 0.088, 0));
+  for (const z of [-0.04, 0.04]) base.add(M(new THREE.CylinderGeometry(0.018, 0.018, 0.04, 20).rotateZ(Math.PI / 2), mats.steel, -0.285, 0.088, z));
   { const p = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.05), new THREE.MeshStandardMaterial({ map: nameplate(), roughness: 0.4, metalness: 0.3 }));
-    p.position.set(0.212, 0.1, 0); p.rotation.y = Math.PI / 2; p.rotation.x = 0; base.add(p); }
-  base.add(M(new THREE.TorusGeometry(0.252, 0.004, 8, 96).rotateX(Math.PI / 2), mats.led, 0, 0.046, 0));
-  anchors.base = new THREE.Object3D(); anchors.base.position.set(-0.3, 0.09, 0.0); base.add(anchors.base);
+    p.position.set(0.2085, 0.1, 0); p.rotation.y = Math.PI / 2; base.add(p); }
 
-  // J1 turret + shoulder yoke
-  L1.add(M(new THREE.LatheGeometry([[0, 0.13], [0.2, 0.13], [0.195, 0.16], [0.17, 0.27], [0.15, 0.29], [0, 0.29]].map(([r, y]) => new THREE.Vector2(r, y)), 64), mats.paint));
-  L1.add(M(housingGeo(0.2, 0.012, 0.003).rotateX(Math.PI / 2), mats.accent, 0, 0.135, 0));
-  { const y = new THREE.Group(); y.add(M(castLink(0.14, 0.12, 0.12, 0.2, 0.02), mats.paint)); y.position.set(0, 0.26, -0.02); y.rotation.y = Math.PI / 2; L1.add(y); }
-  anchors.turret = new THREE.Object3D(); anchors.turret.position.set(-0.17, 0.22, 0.08); L1.add(anchors.turret);
+  // J1 carousel: rotating drum, side tower carrying the shoulder, counterbalance bracket
+  L1.add(M(new THREE.LatheGeometry([[0, 0.131], [0.2, 0.131], [0.2, 0.165], [0, 0.165]].map(([r, y]) => new THREE.Vector2(r, y)), 64), mats.anod));
+  L1.add(M(new THREE.LatheGeometry([[0, 0.165], [0.192, 0.165], [0.188, 0.2], [0.17, 0.27], [0.13, 0.3], [0, 0.3]].map(([r, y]) => new THREE.Vector2(r, y)), 64), mats.paint));
+  boltRing(L1, 16, 0.18, 0.166, mats.steel);
+  { const t = M(castLink(0.15, 0.15, 0.2, 0.1, 0.018), mats.paint); t.position.set(0, 0.2, -0.13); L1.add(t); } // side tower (z -0.18..-0.08)
+  { const b = M(new RoundedBoxGeometry(0.07, 0.07, 0.12, 3, 0.012), mats.paint); b.position.set(-0.175, 0.245, 0.135); L1.add(b); }
+  const cbPivotL1 = new THREE.Vector3(-0.2, 0.245, 0.205);
+  L1.add(M(new THREE.CylinderGeometry(0.014, 0.014, 0.05, 20).rotateX(Math.PI / 2), mats.steel, cbPivotL1.x, cbPivotL1.y, cbPivotL1.z - 0.01));
   explodables.push({ obj: L1, dir: new THREE.Vector3(0, 1, 0), dist: 0.06 });
 
-  // joint housing + motor + drive at a Z-axis joint
+  // joint housing + drive at a Z-axis joint (motor optional: wrist motors sit in the forearm pack)
   function zJoint(link, R, L, motorR, motorL) {
     const hg = new THREE.Group(); link.add(hg);
     hg.add(M(housingGeo(R, L), mats.paint));
     const cover = new THREE.Group();
     cover.add(M(housingGeo(R * 0.78, 0.014, 0.004), mats.alu, 0, 0, 0));
     cover.add(boltCircle(10, R * 0.68, 0.008, mats.steel));
-    cover.add(M(ringGeo(R * 0.82, R * 0.79, 0.006), mats.accent, 0, 0, 0.002));
-    cover.add(M(housingGeo(R * 0.22, 0.01, 0.003), mats.anod, 0, 0, 0.01));
+    cover.add(M(ringGeo(R * 0.83, R * 0.8, 0.006), mats.anod, 0, 0, 0.001));
+    cover.add(M(housingGeo(R * 0.22, 0.01, 0.003), mats.anod, 0, 0, 0.0115));
     cover.position.z = L / 2 + 0.004; hg.add(cover);
     const back = new THREE.Group(); back.add(M(housingGeo(R * 0.78, 0.014, 0.004), mats.alu)); back.add(boltCircle(10, R * 0.68, -0.008, mats.steel)); back.position.z = -L / 2 - 0.004; hg.add(back);
-    const motor = finnedMotor(motorR, motorL, mats); motor.position.z = -L / 2 - motorL / 2 - 0.01; hg.add(motor);
+    let motor = null;
+    if (motorR) { motor = finnedMotor(motorR, motorL, mats); motor.position.z = -L / 2 - motorL / 2 - 0.012; hg.add(motor); }
     const d = jointDrive(R, mats, enc); hg.add(d.g);
     drives.push({ drive: d, cover, R, L, hg, motor });
     return hg;
   }
-  // shoulder J2 + upper arm
-  zJoint(L2, 0.135, 0.3, 0.085, 0.15);
-  L2.add(M(castLink(0.118, 0.1, 0.6, 0.15), mats.paint));
-  for (const z of [-1, 1]) { const c = M(coverPlate(0.118, 0.1, 0.6, 0.03, 0.004), mats.paint); c.position.z = z * 0.075; if (z < 0) c.rotation.y = Math.PI; L2.add(c); }
-  anchors.upperA = new THREE.Object3D(); anchors.upperA.position.set(-0.06, 0.2, 0.1); L2.add(anchors.upperA);
-  anchors.upperB = new THREE.Object3D(); anchors.upperB.position.set(-0.05, 0.45, 0.1); L2.add(anchors.upperB);
+  // shoulder J2 + upper arm with counterbalance bracket
+  zJoint(L2, 0.135, 0.3, 0.085, 0.13);
+  L2.add(M(castLink(0.13, 0.1, 0.6, 0.15), mats.paint));
+  for (const z of [-1, 1]) { const c = M(coverPlate(0.13, 0.1, 0.6, 0.032, 0.004), mats.paint); c.position.z = z * 0.0752; if (z < 0) c.rotation.y = Math.PI; L2.add(c); }
+  { const b = M(new RoundedBoxGeometry(0.055, 0.055, 0.12, 3, 0.01), mats.paint); b.position.set(-0.11, 0.17, 0.135); L2.add(b); }
+  const cbPivotL2 = new THREE.Vector3(-0.11, 0.17, 0.205);
+  L2.add(M(new THREE.CylinderGeometry(0.012, 0.012, 0.05, 20).rotateX(Math.PI / 2), mats.steel, cbPivotL2.x, cbPivotL2.y, cbPivotL2.z - 0.01));
   explodables.push({ obj: L2, dir: new THREE.Vector3(0, 1, 0), dist: 0.1 });
+  // gas-spring counterbalance: body on the carousel, rod on the upper arm; re-aimed every pose
+  const cbBody = new THREE.Group(); cbBody.position.copy(cbPivotL1); L1.add(cbBody);
+  cbBody.add(M(new THREE.CylinderGeometry(0.03, 0.03, 0.2, 32), mats.anod, 0, 0.12, 0));
+  cbBody.add(M(new THREE.CylinderGeometry(0.033, 0.033, 0.018, 32), mats.alu, 0, 0.022, 0));
+  cbBody.add(M(new THREE.CylinderGeometry(0.033, 0.033, 0.014, 32), mats.alu, 0, 0.218, 0));
+  cbBody.add(M(new THREE.CylinderGeometry(0.02, 0.02, 0.03, 24).rotateX(Math.PI / 2), mats.alu));
+  const cbRod = new THREE.Group(); cbRod.position.copy(cbPivotL2); L2.add(cbRod);
+  cbRod.add(M(new THREE.CylinderGeometry(0.011, 0.011, 0.24, 20), mats.steel, 0, 0.12, 0));
+  cbRod.add(M(new THREE.CylinderGeometry(0.018, 0.018, 0.026, 24).rotateX(Math.PI / 2), mats.alu));
 
-  // elbow J3 + forearm lower
-  zJoint(L3, 0.112, 0.26, 0.07, 0.12);
-  L3.add(M(new THREE.LatheGeometry([[0, 0.0], [0.09, 0.0], [0.088, 0.17], [0.083, 0.2], [0, 0.2]].map(([r, y]) => new THREE.Vector2(r, y)), 48), mats.paint));
-  anchors.elbow = new THREE.Object3D(); anchors.elbow.position.set(-0.07, 0.12, 0.1); L3.add(anchors.elbow);
+  // elbow J3 + rear motor pack (J4, J5, J6 drive motors live here, counterweighting the forearm)
+  zJoint(L3, 0.112, 0.26, 0.07, 0.11);
+  // side casting beside the upper arm (z +0.09..0.16) so the motor pack can swing past it at any angle
+  { const c = M(castLink(0.1, 0.085, 0.3, 0.072).translate(0, -0.2, 0), mats.paint); c.position.z = 0.125; L3.add(c); }
+  L3.add(M(new RoundedBoxGeometry(0.16, 0.09, 0.2, 3, 0.02), mats.paint, 0, 0.16, 0.05));
+  L3.add(M(new RoundedBoxGeometry(0.19, 0.016, 0.085, 2, 0.004), mats.anod, 0, -0.275, 0.125));
+  for (const x of [-0.052, 0, 0.052]) {
+    const mo = finnedMotor(0.03, 0.085, mats); mo.rotation.x = Math.PI / 2; mo.position.set(x, -0.33, 0.125); L3.add(mo);
+  }
   explodables.push({ obj: L3, dir: new THREE.Vector3(0, 1, 0), dist: 0.12 });
 
-  // J4 roll band + forearm upper
-  L4.add(M(new THREE.CylinderGeometry(0.086, 0.086, 0.03, 48), mats.alu, 0, 0.0, 0));
-  L4.add(M(new THREE.TorusGeometry(0.0865, 0.003, 8, 64).rotateX(Math.PI / 2), mats.accent, 0, 0.0, 0));
-  { const f = M(castLink(0.08, 0.064, 0.38, 0.12, 0.012), mats.paint); f.rotation.y = Math.PI / 2; L4.add(f); }
-  for (const x of [-1, 1]) { const c = M(coverPlate(0.08, 0.064, 0.38, 0.024, 0.003), mats.paint); c.rotation.y = x > 0 ? Math.PI / 2 : -Math.PI / 2; c.position.x = x * 0.06; L4.add(c); }
-  anchors.foreA = new THREE.Object3D(); anchors.foreA.position.set(0, 0.07, 0.105); L4.add(anchors.foreA);
-  anchors.foreB = new THREE.Object3D(); anchors.foreB.position.set(0, 0.3, 0.09); L4.add(anchors.foreB);
+  // J4 roll: slim forearm tube ending in the wrist fork
+  L4.add(M(new THREE.CylinderGeometry(0.081, 0.081, 0.022, 48), mats.anod, 0, 0.0, 0));
+  L4.add(M(new THREE.LatheGeometry([[0, 0.011], [0.068, 0.011], [0.066, 0.06], [0.056, 0.25], [0.05, 0.27], [0, 0.27]].map(([r, y]) => new THREE.Vector2(r, y)), 48), mats.paint));
+  L4.add(M(new RoundedBoxGeometry(0.12, 0.05, 0.23, 3, 0.012), mats.paint, 0, 0.265, 0));
+  for (const z of [-1, 1]) { const f = M(castLink(0.06, 0.08, 0.13, 0.018, 0.006), mats.paint); f.position.set(0, 0.25, z * 0.104); L4.add(f); }
   explodables.push({ obj: L4, dir: new THREE.Vector3(0, 1, 0), dist: 0.08 });
 
-  // wrist J5
-  zJoint(L5, 0.072, 0.16, 0.048, 0.08);
-  L5.add(M(new THREE.LatheGeometry([[0, 0.0], [0.06, 0.0], [0.056, 0.07], [0.05, 0.085], [0, 0.085]].map(([r, y]) => new THREE.Vector2(r, y)), 40), mats.paint));
+  // wrist J5 (motor in the rear pack, driven through the forearm)
+  zJoint(L5, 0.07, 0.17, 0, 0);
+  L5.add(M(new THREE.LatheGeometry([[0, 0.0], [0.058, 0.0], [0.055, 0.07], [0.05, 0.088], [0, 0.088]].map(([r, y]) => new THREE.Vector2(r, y)), 40), mats.paint));
   explodables.push({ obj: L5, dir: new THREE.Vector3(0, 1, 0), dist: 0.08 });
 
-  // J6 flange, tool changer, parallel gripper
+  // J6 flange, tool changer, parallel gripper (no coplanar faces anywhere: every touching part is offset)
   L6.add(M(new THREE.CylinderGeometry(0.05, 0.05, 0.022, 48), mats.alu, 0, 0.0, 0));
-  { const b = boltCircle(6, 0.036, 0, mats.steel, 0.004); b.rotation.x = -Math.PI / 2; b.position.y = 0.012; L6.add(b); }
-  L6.add(M(new THREE.CylinderGeometry(0.046, 0.046, 0.012, 6), mats.anod, 0, 0.017, 0));
-  L6.add(M(new THREE.BoxGeometry(0.16, 0.05, 0.075), mats.anod, 0, 0.048, 0));
-  L6.add(M(new THREE.BoxGeometry(0.164, 0.006, 0.079), mats.led, 0, 0.026, 0));
-  L6.add(M(new THREE.BoxGeometry(0.15, 0.008, 0.02), mats.steel, 0, 0.076, 0));
+  { const b = boltCircle(6, 0.036, 0, mats.steel, 0.004); b.rotation.x = -Math.PI / 2; b.position.y = 0.0125; L6.add(b); }
+  L6.add(M(new THREE.CylinderGeometry(0.046, 0.046, 0.012, 6), mats.anod, 0, 0.0165, 0));
+  L6.add(M(new RoundedBoxGeometry(0.16, 0.05, 0.075, 3, 0.006), mats.anod, 0, 0.0475, 0));
+  L6.add(M(new THREE.BoxGeometry(0.163, 0.004, 0.078), mats.led, 0, 0.0285, 0));
+  L6.add(M(new THREE.BoxGeometry(0.15, 0.008, 0.02), mats.steel, 0, 0.0755, 0));
+  L6.add(M(new THREE.CylinderGeometry(0.008, 0.008, 0.012, 6).rotateZ(Math.PI / 2), mats.steel, -0.084, 0.045, 0)); // air fitting
   const fingers = [-1, 1].map(s => {
     const f = new THREE.Group();
-    f.add(M(new THREE.BoxGeometry(0.02, 0.03, 0.05), mats.alu, 0, 0.088, 0));
-    f.add(M(new THREE.BoxGeometry(0.014, 0.085, 0.04), mats.alu, 0, 0.135, 0));
-    f.add(M(new THREE.BoxGeometry(0.004, 0.05, 0.036), mats.rubber, -s * 0.009, 0.15, 0));
+    f.add(M(new THREE.BoxGeometry(0.02, 0.03, 0.05), mats.alu, 0, 0.0895, 0));
+    f.add(M(new THREE.BoxGeometry(0.014, 0.085, 0.04), mats.alu, 0, 0.1355, 0));
+    f.add(M(new THREE.BoxGeometry(0.004, 0.05, 0.036), mats.rubber, -s * 0.0092, 0.15, 0));
     f.position.x = s * 0.06; L6.add(f); return { f, s };
   });
-  anchors.tool = new THREE.Object3D(); anchors.tool.position.set(0, 0.05, 0.052); L6.add(anchors.tool);
   explodables.push({ obj: L6, dir: new THREE.Vector3(0, 1, 0), dist: 0.07 });
 
+  // collision volumes (link-local) used by the cable dress pack
+  const colliders = [
+    { obj: base, kind: 'cyl', axis: 'y', r: 0.25, y0: 0, y1: 0.045 }, { obj: base, kind: 'cyl', axis: 'y', r: 0.215, y0: 0, y1: 0.13 },
+    { obj: base, kind: 'box', min: [-0.31, 0.05, -0.08], max: [-0.19, 0.13, 0.08] },
+    { obj: L1, kind: 'cyl', axis: 'y', r: 0.2, y0: 0.13, y1: 0.2 }, { obj: L1, kind: 'cyl', axis: 'y', r: 0.175, y0: 0.2, y1: 0.3 },
+    { obj: L1, kind: 'box', min: [-0.16, 0.05, -0.19], max: [0.16, 0.56, -0.075] }, { obj: L1, kind: 'box', min: [-0.21, 0.21, 0.07], max: [-0.14, 0.28, 0.2] },
+    { obj: L2, kind: 'cyl', axis: 'z', r: 0.137, y0: -0.16, y1: 0.16 }, { obj: L2, kind: 'cyl', axis: 'z', r: 0.09, y0: -0.31, y1: -0.15 },
+    { obj: L2, kind: 'box', min: [-0.125, 0, -0.082], max: [0.125, 0.62, 0.082] }, { obj: L2, kind: 'box', min: [-0.14, 0.14, 0.07], max: [-0.08, 0.2, 0.2] },
+    { obj: L3, kind: 'cyl', axis: 'z', r: 0.114, y0: -0.135, y1: 0.135 }, { obj: L3, kind: 'cyl', axis: 'z', r: 0.075, y0: -0.26, y1: -0.13 },
+    { obj: L3, kind: 'box', min: [-0.1, -0.3, 0.087], max: [0.1, 0.185, 0.163] }, { obj: L3, kind: 'box', min: [-0.08, 0.115, -0.05], max: [0.08, 0.205, 0.15] }, { obj: L3, kind: 'box', min: [-0.09, -0.4, 0.085], max: [0.09, -0.27, 0.165] },
+    { obj: L4, kind: 'cyl', axis: 'y', r: 0.068, y0: 0, y1: 0.27 }, { obj: L4, kind: 'box', min: [-0.062, 0.238, -0.117], max: [0.062, 0.292, 0.117] }, { obj: L4, kind: 'box', min: [-0.08, 0.25, 0.093], max: [0.08, 0.47, 0.115] }, { obj: L4, kind: 'box', min: [-0.08, 0.25, -0.115], max: [0.08, 0.47, -0.093] },
+    { obj: L5, kind: 'cyl', axis: 'z', r: 0.072, y0: -0.095, y1: 0.095 }, { obj: L5, kind: 'cyl', axis: 'y', r: 0.06, y0: 0, y1: 0.09 },
+    { obj: L6, kind: 'cyl', axis: 'y', r: 0.05, y0: -0.011, y1: 0.023 }, { obj: L6, kind: 'box', min: [-0.082, 0.022, -0.04], max: [0.082, 0.08, 0.04] },
+  ];
+  for (const { f } of fingers) colliders.push({ obj: f, kind: 'box', min: [-0.01, 0.074, -0.025], max: [0.01, 0.18, 0.025] });
   scene.traverse(o => { if (o.isMesh && o.castShadow === undefined) shadowed(o); });
   const setFingers = x => { for (const { f, s } of fingers) f.position.x = s * x; };
-  const pose = q => { for (let i = 0; i < N; i++) links[i].quaternion.setFromAxisAngle(JOINTS[i].axis, q[i]); };
+  const _p = new THREE.Vector3(), _qi = new THREE.Quaternion(), _Y = new THREE.Vector3(0, 1, 0);
+  const pose = q => {
+    for (let i = 0; i < N; i++) links[i].quaternion.setFromAxisAngle(JOINTS[i].axis, q[i]);
+    // counterbalance: aim body (L1) at the rod pivot and the rod (L2) back at the body pivot
+    _p.copy(cbPivotL2).applyQuaternion(L2.quaternion).add(L2.position).sub(cbPivotL1).normalize();
+    cbBody.quaternion.setFromUnitVectors(_Y, _p);
+    _p.copy(cbPivotL1).sub(L2.position).applyQuaternion(_qi.copy(L2.quaternion).invert()).sub(cbPivotL2).normalize();
+    cbRod.quaternion.setFromUnitVectors(_Y, _p);
+  };
 
   // explode: 0 = assembled, 1 = fully exploded (links separate, drives open up)
   let exploded = 0;
@@ -244,5 +287,5 @@ export function buildRobot(scene, mats = robotMaterials()) {
   const labelled = drives[0];
   const labels = [['cover', labelled.cover], ...labelled.drive.parts.map(p => [p.userData.key, p])]
     .map(([k, obj]) => ({ key: k, obj, title: PART_INFO[k][0], text: PART_INFO[k][1] }));
-  return { links, base, L6, fingers, setFingers, pose, setExplode, get exploded() { return exploded; }, labels, anchors, drives, materials: mats };
+  return { links, base, L6, fingers, setFingers, pose, setExplode, get exploded() { return exploded; }, labels, anchors, drives, colliders, materials: mats };
 }

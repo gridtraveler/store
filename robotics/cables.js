@@ -8,33 +8,35 @@ const _a = new THREE.Vector3(), _b = new THREE.Vector3();
 export class DynamicTube {
   constructor(nPts, radial, radius, material) {
     this.n = nPts; this.r = radial; this.radius = radius;
-    const pos = new Float32Array(nPts * (radial + 1) * 3), nor = new Float32Array(pos.length), idx = [];
+    const pos = new Float32Array(nPts * (radial + 1) * 3), nor = new Float32Array(pos.length), uv = new Float32Array(nPts * (radial + 1) * 2), idx = [];
     for (let i = 0; i < nPts - 1; i++) for (let j = 0; j < radial; j++) {
       const a = i * (radial + 1) + j, b = a + radial + 1;
       idx.push(a, b, a + 1, b, b + 1, a + 1);
     }
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setIndex(idx);
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(idx);
     this.mesh = new THREE.Mesh(g, material); this.mesh.frustumCulled = false; this.mesh.castShadow = true; this.mesh.receiveShadow = true;
     this.T = new THREE.Vector3(); this.Nm = new THREE.Vector3(1, 0, 0); this.B = new THREE.Vector3(); this.tmp = new THREE.Vector3();
   }
   update(pts) { // pts: array of Vector3 (length n)
     const { n, r, radius } = this, pos = this.mesh.geometry.attributes.position.array, nor = this.mesh.geometry.attributes.normal.array;
-    const T = this.T, Nm = this.Nm, B = this.B;
+    const T = this.T, Nm = this.Nm, B = this.B, uv = this.mesh.geometry.attributes.uv.array; let arc = 0;
     for (let i = 0; i < n; i++) {
       const p0 = pts[Math.max(0, i - 1)], p1 = pts[Math.min(n - 1, i + 1)];
       T.subVectors(p1, p0); if (T.lengthSq() < 1e-12) T.set(0, 1, 0); T.normalize();
       if (i === 0) { Nm.set(0, 1, 0); if (Math.abs(T.dot(Nm)) > 0.9) Nm.set(1, 0, 0); }
       Nm.addScaledVector(T, -Nm.dot(T)).normalize(); // transport previous normal onto the new tangent plane
       B.crossVectors(T, Nm);
+      if (i) arc += pts[i].distanceTo(pts[i - 1]);
       for (let j = 0; j <= r; j++) {
         const a = j / r * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), k = (i * (r + 1) + j) * 3;
         const nx = Nm.x * c + B.x * s, ny = Nm.y * c + B.y * s, nz = Nm.z * c + B.z * s;
         nor[k] = nx; nor[k + 1] = ny; nor[k + 2] = nz;
+        const ku = (i * (r + 1) + j) * 2; uv[ku] = j / r; uv[ku + 1] = arc / (this.pitch || 0.01);
         pos[k] = pts[i].x + nx * radius; pos[k + 1] = pts[i].y + ny * radius; pos[k + 2] = pts[i].z + nz * radius;
       }
     }
-    this.mesh.geometry.attributes.position.needsUpdate = true; this.mesh.geometry.attributes.normal.needsUpdate = true;
+    this.mesh.geometry.attributes.position.needsUpdate = true; this.mesh.geometry.attributes.normal.needsUpdate = true; this.mesh.geometry.attributes.uv.needsUpdate = true;
   }
 }
 
