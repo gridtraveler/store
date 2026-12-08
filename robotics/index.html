@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <title>AXIS · Robotics Lab 01 · GRIDtRAVELER Labs</title>
+  <meta name="theme-color" content="#0b0d12">
+  <link rel="preload" href="../fonts/SpaceGrotesk.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../fonts/JetBrainsMono.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../fonts.css">
+  <link rel="stylesheet" href="robotics.css">
+  <script type="importmap">
+  { "imports": {
+      "three": "../hmi/vendor/three.webgpu.js",
+      "three/webgpu": "../hmi/vendor/three.webgpu.js",
+      "three/tsl": "../hmi/vendor/three.tsl.js",
+      "three/addons/": "../hmi/vendor/addons/"
+  } }
+  </script>
+</head>
+<body>
+  <canvas id="view" aria-label="Six-axis robot arm, live 3D"></canvas>
+
+  <header class="brandbar">
+    <a class="brand" href="../#/portfolio"><b>GRID<span>t</span>RAVELER Labs</b><small>Robotics Lab 01 · Kinematics</small></a>
+    <div class="meta"><span id="api">WebGPU</span><span id="fps">— fps</span></div>
+  </header>
+
+  <section class="intro" id="intro">
+    <div class="intro-card">
+      <span class="kicker">Robotics Lab 01 · learn by moving a real-time robot</span>
+      <h1>AXIS</h1>
+      <p>A six-axis industrial arm you can drive in your browser. Learn how robots know where their hand is, how they work out how to reach a point, and how a pick-and-place program runs. Then follow a free six-month roadmap to doing it for real.</p>
+      <button id="start" class="go">Enter the lab</button>
+      <small class="fine">Built by GRIDtRAVELER Labs with WebGPU and three.js. Free to use.</small>
+    </div>
+  </section>
+
+  <aside class="lessons panel" id="lessons" hidden>
+    <ol class="tabs" role="tablist">
+      <li><button role="tab" data-lesson="fk" class="on"><i>01</i><b>Joints</b><small>Forward kinematics</small></button></li>
+      <li><button role="tab" data-lesson="ik"><i>02</i><b>Reach</b><small>Inverse kinematics</small></button></li>
+      <li><button role="tab" data-lesson="pp"><i>03</i><b>Pick &amp; place</b><small>Programs &amp; trajectories</small></button></li>
+      <li><button role="tab" data-lesson="map"><i>04</i><b>Roadmap</b><small>Six months, free</small></button></li>
+    </ol>
+
+    <div class="lesson" data-for="fk">
+      <h2>Where is the hand?</h2>
+      <p>Each joint turns the rest of the arm. Chain the six turns together and you get exactly where the gripper is. This is <em>forward kinematics</em>, the first thing every robotics engineer learns.</p>
+      <code class="eq">T<sub>tool</sub> = T<sub>1</sub>(θ<sub>1</sub>) · T<sub>2</sub>(θ<sub>2</sub>) · … · T<sub>6</sub>(θ<sub>6</sub>)</code>
+      <div class="sliders" id="sliders"></div>
+      <label class="check"><input type="checkbox" id="frames" checked> Show joint frames</label>
+      <p class="try">Try it: move J2 and J3 and watch the tool X, Y, Z on the right.</p>
+    </div>
+
+    <div class="lesson" data-for="ik" hidden>
+      <h2>Reach for a point</h2>
+      <p>Real tasks start from the other end: <em>the tool must go there</em>. Inverse kinematics solves for the joint angles. Drag the coral target and the arm solves it live, several times per frame.</p>
+      <code class="eq">Δθ = Jᵀ (J Jᵀ + λ²I)⁻¹ e</code>
+      <p class="small">J is the Jacobian: how the tool moves when each joint moves a little. e is the remaining error. λ keeps the arm calm near awkward poses (singularities).</p>
+      <div class="row">
+        <button class="btn" id="rand">Random target</button>
+        <label class="check"><input type="checkbox" id="vertical" checked> Keep tool pointing down</label>
+      </div>
+      <label class="check"><input type="checkbox" id="workspace"> Show reach envelope</label>
+      <p class="try">Try it: drag the target out of reach, or straight above the base, and watch the manipulability drop.</p>
+    </div>
+
+    <div class="lesson" data-for="pp" hidden>
+      <h2>Run a program</h2>
+      <p>Industrial robots run short programs made of moves. <em>move_j</em> blends the joint angles smoothly. <em>move_l</em> keeps the tool on a straight line by solving IK on every frame. Watch the trace.</p>
+      <code class="eq">s(t) = 10t³ − 15t⁴ + 6t⁵</code>
+      <p class="small">Quintic time scaling: starts and stops with zero velocity and acceleration, so motors and payloads are not jerked.</p>
+      <div class="row">
+        <button class="btn primary" id="run">Run</button>
+        <button class="btn" id="reset">Reset</button>
+        <span class="seg" id="speed"><button data-s="0.5">0.5×</button><button data-s="1" class="on">1×</button><button data-s="2">2×</button></span>
+      </div>
+    </div>
+
+    <div class="lesson" data-for="map" hidden>
+      <h2>Six months to robotics engineer</h2>
+      <p>Everything on the roadmap is free: university courses, official docs and open-source tools used in industry and research.</p>
+      <button class="btn primary" id="openmap">Open the roadmap</button>
+    </div>
+  </aside>
+
+  <aside class="telemetry panel" id="telemetry" hidden>
+    <h3>Joints</h3>
+    <div id="joints"></div>
+    <h3>Tool centre point</h3>
+    <div class="xyz"><span><i>X</i><b id="tx">0</b></span><span><i>Y</i><b id="ty">0</b></span><span><i>Z</i><b id="tz">0</b></span><small>mm</small></div>
+    <div class="kv"><span>IK error</span><b id="err">—</b></div>
+    <div class="kv"><span>Manipulability</span><b id="manip">—</b></div>
+    <div class="meter"><i id="manipbar"></i></div>
+    <div class="state" id="state">Ready</div>
+    <pre class="code" id="code" hidden></pre>
+  </aside>
+
+  <section class="roadmap" id="roadmap" hidden>
+    <div class="rm-inner">
+      <button class="close" id="closemap" aria-label="Close roadmap">×</button>
+      <span class="kicker">The AXIS roadmap · 6 months · free</span>
+      <h2>From zero to robotics engineer</h2>
+      <p class="lead">About 10 hours a week. Each month ends with something you build and can show. The lab you just used covers the core of month 2.</p>
+      <div class="months" id="months"></div>
+      <p class="fine">Resources are independent and free at the time of writing; course platforms may charge for certificates. GRIDtRAVELER Labs is not affiliated with them.</p>
+    </div>
+  </section>
+
+  <div class="err" id="errbox" hidden></div>
+  <script type="module" src="robotics.js"></script>
+</body>
+</html>

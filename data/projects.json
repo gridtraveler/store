@@ -1,5 +1,75 @@
 [
   {
+    "id": "875546bc48",
+    "images": [
+      {
+        "id": "ab08096906",
+        "type": "image",
+        "src": "media/w_875546bc48_ab08096906.jpg",
+        "thumb": "media/w_875546bc48_ab08096906_t.jpg",
+        "aspect": 1.7773,
+        "channel": "",
+        "caption": ""
+      }
+    ],
+    "channels": [
+      "Robotics",
+      "Education",
+      "Real-time"
+    ],
+    "palette": [
+      "#ff6b4a",
+      "#19d3c5",
+      "#d9d4ca",
+      "#1c1e24",
+      "#0b0d12"
+    ],
+    "createdAt": "2026-12-08T19:09:37.972Z",
+    "title": "AXIS: Robotics Lab 01, kinematics you can touch",
+    "client": "GRIDtRAVELER Labs · learning lab",
+    "year": "2026",
+    "role": "Concept, curriculum, robotics maths, real-time engineering",
+    "summary": "A free, real-time robotics lab in the browser. Drive a six-axis industrial arm joint by joint, drag a target and watch inverse kinematics solve live, run a pick-and-place program, then follow a six-month roadmap to becoming a robotics engineer.",
+    "challenge": "Robotics is becoming a core skill, but the first steps (frames, kinematics, Jacobians, trajectories) are usually taught as equations on a page. The goal: make them something you can move, see and feel in one click, with no install.",
+    "idea": "Four lessons on one live robot. Joints: forward kinematics with the joint frames drawn on the arm. Reach: inverse kinematics on a draggable target, with manipulability and singularity warnings. Pick and place: a real program of move_j and move_l steps, its code highlighted line by line and its tool path traced in 3D. Roadmap: a six-month plan built only from free, reputable resources.",
+    "execution": "The robot is defined once as a kinematic chain (offsets and joint axes) and used for both the maths and the geometry. Forward kinematics multiplies the six joint transforms. Inverse kinematics is damped least squares on a numerical Jacobian, with joint limits and tool-orientation constraints, solved ten times per frame. Joint moves use quintic time scaling; linear moves solve IK every frame. Manipulability is sqrt(det(J·Jᵀ)) of the position Jacobian.",
+    "architecture": "Single ES-module page, no build step: three.js r187 WebGPURenderer (WebGL 2 fallback), soft shadows, image-based lighting, GPU bloom, OrbitControls. Kinematics, IK solver, trajectory generator and program runner are written from scratch in plain JavaScript.",
+    "performance": "60 fps at 1440p with real-time shadows; the IK solver runs 10 damped-least-squares iterations per frame in well under a millisecond.",
+    "kind": "engineering",
+    "disciplines": [
+      "3D math & numerics",
+      "Graphics & GPU",
+      "Real-time 3D & Unreal",
+      "Web & full-stack"
+    ],
+    "stack": [
+      "WebGPU",
+      "three.js r187",
+      "Inverse kinematics",
+      "Jacobian / DLS",
+      "Trajectory planning",
+      "Web Audio"
+    ],
+    "links": [
+      {
+        "label": "Open the robotics lab",
+        "url": "https://store.gridtravelerlabs.com/robotics/"
+      }
+    ],
+    "featured": true,
+    "coverId": "ab08096906",
+    "cover": {
+      "id": "ab08096906",
+      "type": "image",
+      "src": "media/w_875546bc48_ab08096906.jpg",
+      "thumb": "media/w_875546bc48_ab08096906_t.jpg",
+      "aspect": 1.7773,
+      "channel": "",
+      "caption": ""
+    },
+    "video": ""
+  },
+  {
     "id": "4d924d596d",
     "images": [
       {
