@@ -1,128 +1,322 @@
 [
   {
-    "id": "329d9357a1",
-    "images": [],
-    "channels": [],
-    "palette": [],
-    "createdAt": "2026-12-08T13:34:34.649Z",
-    "title": "Sample — Seismic volume viewer",
-    "client": "Sample client (replace me)",
-    "year": "2024",
-    "role": "Lead graphics engineer",
-    "agency": "3 engineers",
-    "summary": "Generated sample. An interactive viewer for multi-gigabyte seismic volumes: slice, render and pick in real time on a laptop GPU.",
-    "challenge": "Geoscientists waited minutes to open each survey, and the old viewer froze while slicing.",
-    "strategy": "Stream bricks of the volume on worker threads and render them as 3D textures, so only what is on screen lives on the GPU.",
-    "idea": "An out-of-core brick cache keyed by view frustum and level of detail.",
-    "architecture": "Loader threads (std::thread pool) decode SEG-Y into 64³ bricks.\n\nA lock-free queue hands bricks to the render thread, which uploads them into a texture atlas and ray-marches in a GLSL fragment shader.\n\nA pybind11 module exposes the scene so analysts can script views from Python.",
-    "performance": "Open time: 3 min → 4 s for a 12 GB survey.\nSlicing: 9 fps → 60 fps on integrated graphics.\nMemory: capped at 1.5 GB regardless of survey size.",
-    "kind": "engineering",
-    "disciplines": [
-      "Graphics & GPU",
-      "Multithreading & performance",
-      "Scientific & CAD visualization",
-      "Python / C++ integration"
-    ],
-    "stack": [
-      "C++17",
-      "OpenGL 4.5",
-      "GLSL",
-      "Qt 6",
-      "OpenMP",
-      "pybind11",
-      "CMake"
-    ],
-    "links": [
-      {
-        "label": "Source code",
-        "url": "https://example.com/repo"
-      },
-      {
-        "label": "example.com/demo",
-        "url": "https://example.com/demo"
-      }
-    ],
-    "execution": "",
-    "results": "",
-    "typography": "",
-    "imagery": "",
-    "cover": null
-  },
-  {
-    "id": "ccfd7b8863",
+    "id": "572cfb8f45",
     "images": [
       {
-        "id": "2e30ac5a10",
+        "id": "fdb3aa3d92",
         "type": "image",
-        "src": "media/w_ccfd7b8863_2e30ac5a10.jpg",
-        "thumb": "media/w_ccfd7b8863_2e30ac5a10_t.jpg",
+        "src": "media/w_572cfb8f45_fdb3aa3d92.jpg",
+        "thumb": "media/w_572cfb8f45_fdb3aa3d92_t.jpg",
         "aspect": 1.7778,
-        "channel": "Out-of-home",
-        "caption": ""
-      },
-      {
-        "id": "90e8d7bd74",
-        "type": "image",
-        "src": "media/w_ccfd7b8863_90e8d7bd74.jpg",
-        "thumb": "media/w_ccfd7b8863_90e8d7bd74_t.jpg",
-        "aspect": 1.4995,
-        "channel": "Social",
-        "caption": "Sample social post"
-      },
-      {
-        "id": "1bec415442",
-        "type": "image",
-        "src": "media/w_ccfd7b8863_1bec415442.jpg",
-        "thumb": "media/w_ccfd7b8863_1bec415442_t.jpg",
-        "aspect": 1,
-        "channel": "Social",
-        "caption": "Sample story frame"
-      },
-      {
-        "id": "15a01aa8f2",
-        "type": "image",
-        "src": "media/w_ccfd7b8863_15a01aa8f2.jpg",
-        "thumb": "media/w_ccfd7b8863_15a01aa8f2_t.jpg",
-        "aspect": 0.8,
-        "channel": "Out-of-home",
+        "channel": "",
         "caption": ""
       }
     ],
     "channels": [
-      "Brand identity",
-      "Out-of-home",
-      "Social",
-      "Film",
       "Digital"
     ],
-    "palette": [
-      "#0E0E10",
-      "#FFCF3F",
-      "#2B3A67",
-      "#F3F3F1"
+    "palette": [],
+    "createdAt": "2026-12-08T17:41:36.844Z",
+    "title": "2018 / BCT 3D Animation",
+    "year": "2023",
+    "summary": "3D Animation i did back in a day. 2018",
+    "execution": "3D Animation i did back in a day. 2018",
+    "kind": "brand",
+    "links": [
+      {
+        "label": "View on ArtStation",
+        "url": "https://www.artstation.com/artwork/zP6gwL"
+      }
     ],
-    "createdAt": "2026-12-08T08:57:59.664Z",
-    "title": "Sample — Northbound: a new identity for a coastal rail line",
-    "client": "Sample client",
-    "year": "2025",
-    "role": "Creative direction, identity design, campaign art direction",
-    "agency": "",
-    "summary": "Placeholder case study showing the layout. Replace it with your own campaign or identity project in Admin > Portfolio.",
-    "challenge": "Describe the brief: the business problem, the audience, and what needed to change.",
-    "strategy": "Describe the insight and the strategic idea that unlocked the work.",
-    "idea": "Describe the creative idea and how it connects strategy to the visual system.",
-    "execution": "Describe the rollout across channels and how the campaign system kept every touchpoint consistent.",
-    "results": "Outcomes, metrics, awards and press go here.",
-    "typography": "Segoe UI — headlines and wayfinding\nGeorgia — editorial body copy",
-    "imagery": "Describe the photography style, grid, composition rules and how the system flexes from a phone screen to a 48-sheet poster.",
-    "coverId": "2e30ac5a10",
+    "coverId": "fdb3aa3d92",
     "cover": {
-      "id": "2e30ac5a10",
+      "id": "fdb3aa3d92",
       "type": "image",
-      "src": "media/w_ccfd7b8863_2e30ac5a10.jpg",
-      "thumb": "media/w_ccfd7b8863_2e30ac5a10_t.jpg",
+      "src": "media/w_572cfb8f45_fdb3aa3d92.jpg",
+      "thumb": "media/w_572cfb8f45_fdb3aa3d92_t.jpg",
       "aspect": 1.7778,
-      "channel": "Out-of-home",
+      "channel": "",
+      "caption": ""
+    }
+  },
+  {
+    "id": "15d0e27234",
+    "images": [
+      {
+        "id": "982d695224",
+        "type": "image",
+        "src": "media/w_15d0e27234_982d695224.jpg",
+        "thumb": "media/w_15d0e27234_982d695224_t.jpg",
+        "aspect": 1.7778,
+        "channel": "",
+        "caption": ""
+      }
+    ],
+    "channels": [
+      "Digital"
+    ],
+    "palette": [],
+    "createdAt": "2026-12-08T17:41:36.741Z",
+    "title": "Duke Energy Office Safety 3D Vizualisation",
+    "year": "2023",
+    "summary": "Duke Energy Office Safety 3D Vizualisation",
+    "execution": "Duke Energy Office Safety 3D Vizualisation",
+    "kind": "brand",
+    "links": [
+      {
+        "label": "View on ArtStation",
+        "url": "https://www.artstation.com/artwork/Xgb3PL"
+      }
+    ],
+    "coverId": "982d695224",
+    "cover": {
+      "id": "982d695224",
+      "type": "image",
+      "src": "media/w_15d0e27234_982d695224.jpg",
+      "thumb": "media/w_15d0e27234_982d695224_t.jpg",
+      "aspect": 1.7778,
+      "channel": "",
+      "caption": ""
+    }
+  },
+  {
+    "id": "977cbbad95",
+    "images": [
+      {
+        "id": "87341f402e",
+        "type": "image",
+        "src": "media/w_977cbbad95_87341f402e.jpg",
+        "thumb": "media/w_977cbbad95_87341f402e_t.jpg",
+        "aspect": 1.4316,
+        "channel": "",
+        "caption": ""
+      }
+    ],
+    "channels": [
+      "Experiential"
+    ],
+    "palette": [],
+    "createdAt": "2026-12-08T17:41:36.692Z",
+    "title": "Making Of Katy Perry Play Las Vegas Residency visuals in UE5",
+    "year": "2021",
+    "summary": "Compilation of some of my work in progress scenes in UE5",
+    "execution": "Compilation of some of my work in progress scenes in UE5",
+    "kind": "brand",
+    "links": [
+      {
+        "label": "View on ArtStation",
+        "url": "https://www.artstation.com/artwork/14NZyq"
+      }
+    ],
+    "coverId": "87341f402e",
+    "cover": {
+      "id": "87341f402e",
+      "type": "image",
+      "src": "media/w_977cbbad95_87341f402e.jpg",
+      "thumb": "media/w_977cbbad95_87341f402e_t.jpg",
+      "aspect": 1.4316,
+      "channel": "",
+      "caption": ""
+    }
+  },
+  {
+    "id": "ed49c5d4e1",
+    "images": [
+      {
+        "id": "f5f29e7557",
+        "type": "image",
+        "src": "media/w_ed49c5d4e1_f5f29e7557.jpg",
+        "thumb": "media/w_ed49c5d4e1_f5f29e7557_t.jpg",
+        "aspect": 1.7778,
+        "channel": "",
+        "caption": ""
+      }
+    ],
+    "channels": [
+      "Experiential",
+      "Projection"
+    ],
+    "palette": [],
+    "createdAt": "2026-12-08T17:41:36.589Z",
+    "title": "RealTime Volumetric Sampling Unreal Niagara at the Sphere las vegas",
+    "year": "2025",
+    "summary": "Real-time Unreal Engine Niagara volumetric sampling Client: Deloitte / The Sphere (Las Vegas) Real-time visuals and sound design by GRIDtRAVELER: https://soundcloud.com/gridtraveler/theteaching-by-gridtraveler",
+    "execution": "Real-time Unreal Engine Niagara volumetric sampling Client: Deloitte / The Sphere (Las Vegas) Real-time visuals and sound design by GRIDtRAVELER: https://soundcloud.com/gridtraveler/theteaching-by-gridtraveler",
+    "kind": "brand",
+    "links": [
+      {
+        "label": "View on ArtStation",
+        "url": "https://www.artstation.com/artwork/YGzLeY"
+      }
+    ],
+    "coverId": "f5f29e7557",
+    "cover": {
+      "id": "f5f29e7557",
+      "type": "image",
+      "src": "media/w_ed49c5d4e1_f5f29e7557.jpg",
+      "thumb": "media/w_ed49c5d4e1_f5f29e7557_t.jpg",
+      "aspect": 1.7778,
+      "channel": "",
+      "caption": ""
+    }
+  },
+  {
+    "id": "9bcd136548",
+    "images": [
+      {
+        "id": "91857f8178",
+        "type": "image",
+        "src": "media/w_9bcd136548_91857f8178.jpg",
+        "thumb": "media/w_9bcd136548_91857f8178_t.jpg",
+        "aspect": 1.7778,
+        "channel": "",
+        "caption": ""
+      }
+    ],
+    "channels": [
+      "Experiential"
+    ],
+    "palette": [],
+    "createdAt": "2026-12-08T17:41:36.512Z",
+    "title": "MAKING OF KATY PERRY PLAY LAS VEGAS SHOW VISUALS IN UNREL ENGINE 5 / YEAR 2021",
+    "year": "2024",
+    "summary": "Few years ago I have worked on Katy Perry Play Vegas show helping with previz, cinematics, environments, simulation, vfx, characters animations setups from motion capture in Unreal Engine 5 when it just came out.",
+    "execution": "Few years ago I have worked on Katy Perry Play Vegas show helping with previz, cinematics, environments, simulation, vfx, characters animations setups from motion capture in Unreal Engine 5 when it just came out.",
+    "kind": "brand",
+    "links": [
+      {
+        "label": "View on ArtStation",
+        "url": "https://www.artstation.com/artwork/JvAQKz"
+      }
+    ],
+    "coverId": "91857f8178",
+    "cover": {
+      "id": "91857f8178",
+      "type": "image",
+      "src": "media/w_9bcd136548_91857f8178.jpg",
+      "thumb": "media/w_9bcd136548_91857f8178_t.jpg",
+      "aspect": 1.7778,
+      "channel": "",
+      "caption": ""
+    }
+  },
+  {
+    "id": "8310146055",
+    "images": [
+      {
+        "id": "b1ffc47f38",
+        "type": "image",
+        "src": "media/w_8310146055_b1ffc47f38.jpg",
+        "thumb": "media/w_8310146055_b1ffc47f38_t.jpg",
+        "aspect": 1.7778,
+        "channel": "",
+        "caption": ""
+      }
+    ],
+    "channels": [
+      "Experiential"
+    ],
+    "palette": [],
+    "createdAt": "2026-12-08T17:41:36.388Z",
+    "title": "REALTIME VFX Unreal Engine / Riot Games / League of Legends Worlds production.",
+    "year": "2024",
+    "summary": "work in progress of niagara systems and shaders i have setup for the production soundtrack: https://on.soundcloud.com/9KjLS7dwEBvj7Cro9",
+    "execution": "work in progress of niagara systems and shaders i have setup for the production soundtrack: https://on.soundcloud.com/9KjLS7dwEBvj7Cro9",
+    "kind": "brand",
+    "links": [
+      {
+        "label": "View on ArtStation",
+        "url": "https://www.artstation.com/artwork/xD1dGW"
+      }
+    ],
+    "coverId": "b1ffc47f38",
+    "cover": {
+      "id": "b1ffc47f38",
+      "type": "image",
+      "src": "media/w_8310146055_b1ffc47f38.jpg",
+      "thumb": "media/w_8310146055_b1ffc47f38_t.jpg",
+      "aspect": 1.7778,
+      "channel": "",
+      "caption": ""
+    }
+  },
+  {
+    "id": "06ef28c156",
+    "images": [
+      {
+        "id": "d54d4393fd",
+        "type": "image",
+        "src": "media/w_06ef28c156_d54d4393fd.jpg",
+        "thumb": "media/w_06ef28c156_d54d4393fd_t.jpg",
+        "aspect": 1,
+        "channel": "",
+        "caption": ""
+      }
+    ],
+    "channels": [
+      "Digital"
+    ],
+    "palette": [],
+    "createdAt": "2026-12-08T17:41:36.283Z",
+    "title": "CADDILAC INNERSPACE , UNREAL ENGINE 5 REAL-TIME, AUTOMOTIVE",
+    "year": "2022",
+    "summary": "CADDILAC INNERSPACE , UNREAL ENGINE 5 REALTIME, AUTOMOTIVE Screenshots from the recent UE5 realtime scene I built for GM.",
+    "execution": "CADDILAC INNERSPACE , UNREAL ENGINE 5 REALTIME, AUTOMOTIVE Screenshots from the recent UE5 realtime scene I built for GM.",
+    "kind": "brand",
+    "links": [
+      {
+        "label": "View on ArtStation",
+        "url": "https://www.artstation.com/artwork/14WNNG"
+      }
+    ],
+    "coverId": "d54d4393fd",
+    "cover": {
+      "id": "d54d4393fd",
+      "type": "image",
+      "src": "media/w_06ef28c156_d54d4393fd.jpg",
+      "thumb": "media/w_06ef28c156_d54d4393fd_t.jpg",
+      "aspect": 1,
+      "channel": "",
+      "caption": ""
+    }
+  },
+  {
+    "id": "8ee1938b62",
+    "images": [
+      {
+        "id": "9740a20080",
+        "type": "image",
+        "src": "media/w_8ee1938b62_9740a20080.jpg",
+        "thumb": "media/w_8ee1938b62_9740a20080_t.jpg",
+        "aspect": 1.1324,
+        "channel": "",
+        "caption": ""
+      }
+    ],
+    "channels": [
+      "Digital"
+    ],
+    "palette": [],
+    "createdAt": "2026-12-08T17:41:36.096Z",
+    "title": "Automotive Surface Validation Realtime VR with Lumen. Varjo.",
+    "year": "2026",
+    "summary": "Automotive Surface Validation Real-time VR vehicle visualization with Lumen. Unreal Engine. Varjo.",
+    "execution": "Automotive Surface Validation Real-time VR vehicle visualization with Lumen. Unreal Engine. Varjo.",
+    "kind": "brand",
+    "links": [
+      {
+        "label": "View on ArtStation",
+        "url": "https://www.artstation.com/artwork/9BEE9y"
+      }
+    ],
+    "coverId": "9740a20080",
+    "cover": {
+      "id": "9740a20080",
+      "type": "image",
+      "src": "media/w_8ee1938b62_9740a20080.jpg",
+      "thumb": "media/w_8ee1938b62_9740a20080_t.jpg",
+      "aspect": 1.1324,
+      "channel": "",
       "caption": ""
     }
   }
