@@ -74,14 +74,22 @@ function media(i, { full = false } = {}) {
   return `<div class="ph">${esc(catName(i.category))}</div>`;
 }
 
+// Catalogue lot numbers: oldest piece is Lot 001.
+let LOTS;
+const lotNo = i => {
+  if (!LOTS) LOTS = new Map([...items].sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt))).map((x, n) => [x.id, n + 1]));
+  return 'Lot ' + String(LOTS.get(i.id) || 0).padStart(3, '0');
+};
+const forSale = i => !STATIC || Object.values(i.buy || {}).some(Boolean);
+const catLabel = i => i.category === 'projection' ? 'Projection / Dome' : catName(i.category).replace(/s$/, '');
 function tile(i, h = 230) {
   const ar = i.aspect || 1.5;
-  const badge = i.category === 'photo' ? '' : `<span class="badge">${ICON[i.category] || ''}${esc(i.category === 'projection' ? 'Projection / Dome' : catName(i.category).replace(/s$/, ''))}</span>`;
+  const badge = ['photo', 'video'].includes(i.category) ? '' : `<span class="badge">${esc(catLabel(i))}</span>`;
+  const price = forSale(i) ? `From ${money(i.price)}` : 'Coming soon';
   return `<a class="tile" href="#/item/${i.id}" style="flex-grow:${ar * 100};width:${ar * h}px">
-    <i style="padding-bottom:${100 / ar}%"></i>${media(i)}${badge}${videoList(i).length ? '<span class="vbadge">▶ Video</span>' : ''}
-    <div class="ov"><b>${esc(i.title)}</b>
-      <div class="row"><span class="price">${money(i.price)}</span>
-      ${STATIC ? '<span class="add">View</span>' : `<button class="add ${cart.has(i.id) ? 'in' : ''}" data-add="${i.id}">${cart.has(i.id) ? 'In cart ✓' : '+ Cart'}</button>`}</div>
+    <div class="timg"><i style="padding-bottom:${100 / ar}%"></i>${media(i)}${badge}${videoList(i).length ? '<span class="vbadge">▶ Film</span>' : ''}</div>
+    <div class="tcap"><span class="lot">${lotNo(i)}</span><b>${esc(i.title)}</b>
+      <div class="meta"><span>${esc([catLabel(i), i.year].filter(Boolean).join(' · '))}</span><span>${price}${STATIC ? '' : ` · <button class="add ${cart.has(i.id) ? 'in' : ''}" data-add="${i.id}">${cart.has(i.id) ? 'In cart' : '+ Cart'}</button>`}</span></div>
     </div></a>`;
 }
 const grid = (list, h) => list.length ? `<div class="grid">${list.map(i => tile(i, h)).join('')}</div>` : '';
@@ -103,40 +111,62 @@ function tripsOf(list) {
 const coverFor = list => (list.find(x => x.featured && x.preview && x.previewType === 'image') || list.find(x => x.previewType === 'image'));
 
 // ---------- views ----------
+function reveal() {
+  const els = document.querySelectorAll('.rv:not(.in)');
+  if (!('IntersectionObserver' in window)) { els.forEach(e => e.classList.add('in')); return; }
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' });
+  els.forEach(e => io.observe(e));
+}
+// The GRIDtRAVELER Labs wordmark: the lowercase t is set in coral.
+const brandMark = name => esc(name).replace('GRIDtRAVELER', 'GRID<span class="t">t</span>RAVELER');
+const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
 function home() {
-  const hero = coverFor(items);
-  const chips = [...new Set(items.flatMap(i => i.tags || []))].slice(0, 8);
-  const cats = Object.entries(cfg.categories).map(([k, v]) => {
-    const its = items.filter(i => i.category === k), c = its.find(i => i.thumb);
-    return `<a class="cat" href="#/browse?cat=${k}" style="${c ? `background-image:url('${esc(c.thumb)}')` : ''}"><span>${esc(v)}<small>${its.length} item${its.length === 1 ? '' : 's'}</small></span></a>`;
-  }).join('');
-  const trips = tripsOf(items).slice(0, 8);
+  const hero = items.find(i => i.id === cfg.heroItem) || items.find(i => i.featured && i.previewType === 'image') || items.find(i => i.category === 'unreal' && i.previewType === 'image' && i.aspect > 1.4) || coverFor(items);
+  const years = items.map(i => +i.year).filter(Boolean);
+  const span = years.length ? `${Math.min(...years)} — ${Math.max(...years)}` : '';
+  const depts = Object.entries(cfg.categories).map(([k, v]) => ({ k, v, its: items.filter(i => i.category === k) })).filter(d => d.its.length >= 3);
+  const night = items.filter(i => i.category === 'video' && i.previewType === 'image').slice(0, 9);
+  const fresh = items.filter(i => ['art', 'unreal', 'projection'].includes(i.category) && i.previewType === 'image').slice(0, 12);
+  const films = items.filter(i => videoList(i).length).length;
   view.innerHTML = `
-    <section class="hero">
-      <div class="hero-bg" style="${hero ? `background-image:url('${esc(hero.preview)}')` : ''}"></div>
-      <div class="hero-inner">
-        <h1>Every place. Every frame.<br>Every world I've built.</h1>
-        <p>${esc(cfg.tagline)}</p>
-        <form class="searchbar" id="herosearch">
-          <input name="q" type="search" placeholder="Search ${items.length} photos, videos, art, games and Unreal assets" autocomplete="off">
-          <select name="cat"><option value="">Everything</option>${Object.entries(cfg.categories).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('')}</select>
-          <button aria-label="Search"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button>
-        </form>
-        ${chips.length ? `<div class="hero-chips">${chips.map(t => `<a class="chip" href="#/browse?q=${encodeURIComponent(t)}">${esc(t)}</a>`).join('')}</div>` : ''}
+    <section class="ghero">
+      <div class="ghero-bg" style="${hero ? `background-image:url('${esc(hero.preview)}')` : ''}"></div>
+      <div class="ghero-inner">
+        <div>
+          <span class="eyebrow">The <span class="bm">${brandMark(cfg.siteName)}</span> Collection${span ? ` · ${span}` : ''}</span>
+          <h1>Worlds,<br><em>rendered in light.</em></h1>
+          <p>${esc(cfg.tagline)}</p>
+          <div class="gcta"><a class="gbtn solid" href="#/browse">Explore the collection</a><a class="gbtn line" href="#/portfolio">Selected commissions</a></div>
+        </div>
+        ${hero ? `<a class="ghero-lot" href="#/item/${hero.id}"><span class="lot">On view · ${lotNo(hero)}</span><b>${esc(hero.title)}</b></a>` : ''}
       </div>
-      ${hero ? `<a class="hero-credit" href="#/item/${hero.id}">${esc(hero.title)}${hero.location ? ' — ' + esc(hero.location) : ''}</a>` : ''}
     </section>
     <div class="wrap">
-      ${items.length ? '' : `<div class="empty"><h3>Your store is ready</h3><p>Sign in at <a href="/admin">/admin</a> and upload your first photos, videos, art, games or Unreal assets.</p></div>`}
-      <div class="sec-head"><h2>Browse by type</h2></div>
-      <div class="cats">${cats}</div>
-      ${projects.length ? `<div class="sec-head"><h2>Selected work</h2><a href="#/portfolio">Full portfolio →</a></div>
-      <div class="works">${projects.slice(0, 3).map(workCard).join('')}</div>` : ''}
-      ${trips.length ? `<div class="sec-head"><h2>Trips &amp; collections</h2><a href="#/trips">All trips →</a></div>
-      <div class="trips">${trips.map(tripCard).join('')}</div>` : ''}
-      ${items.length ? `<div class="sec-head"><h2>Latest additions</h2><a href="#/browse">See everything →</a></div>${grid(items.slice(0, 30))}` : ''}
+      ${items.length ? '' : `<div class="empty"><h3>Your collection is ready</h3><p>Sign in at <a href="/admin">/admin</a> and add your first works.</p></div>`}
+      <div class="sec-head rv"><div><span class="eyebrow">Departments</span><h2>The <em>collection</em></h2></div><a href="#/browse">View all ${items.length} works</a></div>
+      <div class="depts rv">${depts.map((d, n) => { const c = d.its.find(i => i.thumb); return `<a class="dept" href="#/browse?cat=${d.k}">${c ? `<span class="dept-img" style="background-image:url('${esc(c.preview || c.thumb)}')"></span>` : ''}<span class="num">${ROMAN[n] || n + 1}</span><span><b>${esc(d.v)}</b><small>${d.its.length} work${d.its.length === 1 ? '' : 's'}</small></span></a>`; }).join('')}</div>
+      ${fresh.length ? `<section class="gsec"><div class="sec-head rv"><div><span class="eyebrow">Recently catalogued</span><h2>New to the <em>collection</em></h2></div><a href="#/browse?sort=new">See everything</a></div><div class="rv">${grid(fresh, 210)}</div></section>` : ''}
+      <section class="statement rv">
+        <blockquote>Real-time worlds, simulation and light, <em>made by hand</em> and rendered for the screen, the dome and the stage.</blockquote>
+        <dl>
+          <div><dt>${items.length}</dt><dd>Works in the collection</dd></div>
+          <div><dt>${films}</dt><dd>Films &amp; motion studies</dd></div>
+          <div><dt>${projects.length}</dt><dd>Commissions &amp; case studies</dd></div>
+          <div><dt>${years.length ? Math.max(...years) - Math.min(...years) + 1 : '—'}</dt><dd>Years of practice</dd></div>
+        </dl>
+      </section>
+    </div>
+    ${night.length ? `<section class="afterdark"><div class="afterdark-inner">
+      <div class="sec-head rv"><div><span class="eyebrow">Films · Motion · Sound</span><h2>After <em>Dark</em></h2></div><a href="#/browse?cat=video">All films</a></div>
+      <p class="ad-intro rv">Neon, simulation and sound in motion: the films of the collection, after hours.</p>
+      <div class="rv">${grid(night, 200)}</div>
+    </div></section>` : ''}
+    <div class="wrap">
+      ${projects.length ? `<section class="gsec"><div class="sec-head rv"><div><span class="eyebrow">Commissions</span><h2>Selected <em>work</em></h2></div><a href="#/portfolio">Full portfolio</a></div>
+      <div class="works rv">${projects.slice(0, 2).map(workCard).join('')}</div></section>` : ''}
+      ${items.length > 12 ? `<section><div class="sec-head rv"><div><span class="eyebrow">The full catalogue</span><h2>Latest <em>additions</em></h2></div><a href="#/browse">Browse all</a></div><div class="rv">${grid(items.filter(i => !fresh.includes(i) && !night.includes(i)).slice(0, 30), 200)}</div></section>` : ''}
     </div>`;
-  $('#herosearch').onsubmit = e => { e.preventDefault(); const f = new FormData(e.target); go({ q: f.get('q'), cat: f.get('cat') }); };
+  reveal();
 }
 const tripCard = t => `<a class="trip" href="#/browse?trip=${encodeURIComponent(t.name)}"><div class="trip-img" style="${t.cover ? `background-image:url('${esc(t.cover)}')` : ''}"></div><b>${esc(t.name)}</b><small>${t.items.length} item${t.items.length === 1 ? '' : 's'}</small></a>`;
 
@@ -203,6 +233,7 @@ function item(id) {
         ${i.tags?.length ? `<div class="tags">${i.tags.map(t => `<a class="tag" href="#/browse?q=${encodeURIComponent(t)}">${esc(t)}</a>`).join('')}</div>` : ''}
       </div>
       <aside class="panel">
+        <span class="lot">${lotNo(i)} · ${esc(catLabel(i))}</span>
         <h1>${esc(i.title)}</h1>
         <p class="where">${esc(where(i)) || esc(catName(i.category))}</p>
         <div class="lictiers" role="radiogroup" aria-label="Choose a license">
@@ -212,7 +243,7 @@ function item(id) {
             <small>${L.blurb}</small></label>`).join('')}
         </div>
         ${tiers.length ? `<p class="lic">Instant download · full-resolution original file · <a href="#/license">License details</a></p>` : ''}
-        ${!tiers.length ? `<div class="soon"><b>Coming soon to the shop.</b> ${cfg.contactUrl ? `<a href="${esc(cfg.contactUrl)}" target="_blank" rel="noopener">Ask about this piece</a>` : 'Check back shortly.'}</div>`
+        ${!tiers.length ? `<div class="soon"><b>Coming soon</b>This work will be offered shortly. ${cfg.contactUrl ? `<a href="${esc(cfg.contactUrl)}" target="_blank" rel="noopener">Enquire about this piece</a>` : ''}</div>`
           : `<button class="btn btn-primary" id="buynow">Buy now · <span id="buyprice">${money(priceOf(i, selLic))}</span></button>`}
         ${STATIC ? (tiers.length ? `<p class="note checkout-note">Secure checkout by ${esc(cfg.checkoutName || 'our shop partner')}. Your download link arrives by email right after payment.</p>` : '')
           : `<button class="btn btn-ghost" id="addcart">${inCart ? 'In cart ✓ — view cart' : 'Add to cart'}</button>`}
@@ -545,11 +576,10 @@ async function init() {
   [cfg, items, projects] = await Promise.all([api('/api/config'), api('/api/items'), api('/api/projects')]);
   const fmt = new Intl.NumberFormat(undefined, { style: 'currency', currency: cfg.currency });
   money = c => fmt.format(c / 100);
-  document.title = `${cfg.siteName} — Photos, Video, Art, Games & Unreal Assets`;
-  const [a, ...b] = cfg.siteName.split(' ');
-  $('#logo').innerHTML = b.length ? `${esc(a)} <b>${esc(b.join(' '))}</b>` : esc(a);
-  $('#footname').textContent = cfg.siteName; $('#foottag').textContent = cfg.tagline;
-  $('#mainnav').innerHTML = Object.entries(cfg.categories).map(([k, v]) => `<a href="#/browse?cat=${k}" data-cat="${k}">${esc(v)}</a>`).join('') + `<a href="#/trips" data-nav="trips">Trips</a><a href="#/portfolio" data-nav="portfolio">Portfolio</a><a href="#/capabilities" data-nav="capabilities">Capabilities</a>`;
+  document.title = `${cfg.siteName} — Collection`;
+  $('#logo').innerHTML = `<b>${brandMark(cfg.siteName)}</b><small>Collection · fine art, film, real-time worlds</small>`;
+  $('#footname').innerHTML = brandMark(cfg.siteName); $('#footyear') && ($('#footyear').textContent = new Date().getFullYear()); $('#foottag').textContent = cfg.tagline;
+  $('#mainnav').innerHTML = Object.entries(cfg.categories).filter(([k]) => items.filter(i => i.category === k).length >= 3).map(([k, v]) => `<a href="#/browse?cat=${k}" data-cat="${k}">${esc(v)}</a>`).join('') + (tripsOf(items).length > 1 ? `<a href="#/trips" data-nav="trips">Trips</a>` : '') + `<a href="#/portfolio" data-nav="portfolio">Portfolio</a><a href="#/capabilities" data-nav="capabilities">Capabilities</a>`;
   $('#qcat').innerHTML = `<option value="">Everything</option>` + Object.entries(cfg.categories).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('');
   $('#searchbar').onsubmit = e => { e.preventDefault(); go({ q: $('#q').value.trim(), cat: $('#qcat').value }); };
   if (STATIC) document.body.classList.add('static');

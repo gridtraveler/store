@@ -1,6 +1,6 @@
 {
-  "siteName": "Wanderframe Studio",
-  "tagline": "Photos, films, art and worlds from a lifetime of travel and making.",
+  "siteName": "GRIDtRAVELER Labs",
+  "tagline": "Fine art, film and real-time worlds by GRIDtRAVELER.",
   "currency": "USD",
   "categories": {
     "photo": "Photos",
@@ -39,6 +39,7 @@
   "static": true,
   "checkoutName": "Payhip",
   "contactUrl": "",
+  "heroItem": "2131192315",
   "auth": {},
   "stripe": false,
   "paypalClientId": null,
