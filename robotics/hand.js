@@ -398,12 +398,13 @@ function updateTags() {
   const show = lesson === 'anat' && explodeV > 0.4 && $('#labelsOn').checked;
   tagsEl.style.display = show ? '' : 'none';
   if (!show) return;
-  const r = canvas.getBoundingClientRect();
+  camera.updateMatrixWorld();
+  const W = innerWidth, H = innerHeight;
   hand.labels.forEach((L, i) => {
     L.obj.getWorldPosition(_tv); _tv.project(camera);
-    tags[i].style.left = (r.left + (_tv.x * 0.5 + 0.5) * r.width) + 'px';
-    tags[i].style.top = (r.top + (-_tv.y * 0.5 + 0.5) * r.height + (i % 2 ? -18 : 18)) + 'px';
-    tags[i].style.opacity = _tv.z < 1 ? 1 : 0;
+    const x = (_tv.x * 0.5 + 0.5) * W, y = (-_tv.y * 0.5 + 0.5) * H + (i % 2 ? -18 : 18);
+    tags[i].style.transform = `translate3d(${(x - 6).toFixed(2)}px, ${y.toFixed(2)}px, 0) translateY(-50%)`;
+    const vis = _tv.z < 1 ? '1' : '0'; if (tags[i].style.opacity !== vis) tags[i].style.opacity = vis;
   });
 }
 
@@ -644,13 +645,14 @@ renderer.setAnimationLoop(() => {
   // spools turn with the motor (a broken tendon's spool keeps turning with the command)
   for (const t of tendons) { const s = J[t.finger + '.' + t.joint]; if (s) hand.spools[t.motor].rotation.z = ((fault === 'broken' && t.finger === 'middle' && t.joint === 'pip') ? s.cmd : s.act) * 3.2; }
   handRoot.updateMatrixWorld(true);
-  updateTendons(); updateTags();
+  updateTendons();
   if ((tele = (tele + 1) % 3) === 0 && !$('#telemetry').hidden) {
     telemetry(sim);
     if (lesson === 'grasp' && obj) setState(slipTest ? (sim.held ? 'Holding against pull' : 'Slipping · squeeze harder') : (sim.total > 0.4 ? 'Object held · ' + sim.total.toFixed(1) + ' N' : 'Closing'), slipTest && !sim.held);
   }
   if (camTween > 0) { camTween = Math.min(1, camTween + dt / 1.2); const k = quintic(camTween); camera.position.lerpVectors(camFrom.p, camTo.p, k); controls.target.lerpVectors(camFrom.t, camTo.t, k); if (camTween >= 1) camTween = 0; }
   controls.update();
+  updateTags();
   postfx.render();
   if (window.__hand.capture) { const cb = window.__hand.capture; window.__hand.capture = null; cb(canvas.toDataURL('image/jpeg', 0.92)); }
 });

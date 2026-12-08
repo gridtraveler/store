@@ -610,7 +610,7 @@ renderer.setAnimationLoop(() => {
 
   // interface
   if ((uiFlip ^= 1)) drawUI(elapsed); else drawHUD(elapsed);
-  drawOverlay(pilot * modeT);
+  camera.updateMatrixWorld(); drawOverlay(pilot * modeT);
   updateAudio();
   post.render();
   if (window.__aura.capture) { const cb = window.__aura.capture; window.__aura.capture = null; cb(canvas.toDataURL('image/jpeg', 0.92)); }

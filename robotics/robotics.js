@@ -346,12 +346,14 @@ function updateTags() {
   tagsEl.style.display = show ? '' : 'none';
   robot.labels.forEach(L => L.obj.scale.setScalar(1));
   if (!show) return;
-  const r = canvas.getBoundingClientRect();
+  // runs after the camera has moved this frame; GPU-composited transforms with sub-pixel precision, no layout reads
+  camera.updateMatrixWorld();
+  const W = innerWidth, H = innerHeight;
   robot.labels.forEach((L, i) => {
     L.obj.getWorldPosition(_tv); _tv.y += 0.02; _tv.project(camera);
-    tags[i].style.left = (r.left + (_tv.x * 0.5 + 0.5) * r.width) + 'px';
-    tags[i].style.top = (r.top + (-_tv.y * 0.5 + 0.5) * r.height + (i % 2 ? -26 : 26)) + 'px';
-    tags[i].style.opacity = _tv.z < 1 ? 1 : 0;
+    const x = (_tv.x * 0.5 + 0.5) * W, y = (-_tv.y * 0.5 + 0.5) * H + (i % 2 ? -26 : 26);
+    tags[i].style.transform = `translate3d(${(x - 6).toFixed(2)}px, ${y.toFixed(2)}px, 0) translateY(-50%)`;
+    const vis = _tv.z < 1 ? '1' : '0'; if (tags[i].style.opacity !== vis) tags[i].style.opacity = vis;
   });
   if (selected) selected.obj.scale.setScalar(1 + 0.05 * (0.5 + 0.5 * Math.sin(performance.now() / 180)));
 }
@@ -425,7 +427,7 @@ renderer.setAnimationLoop(() => {
 
   // pose the geometry from the joint vector
   explodeV += (explodeT - explodeV) * (1 - Math.exp(-dt * 2.2)); robot.setExplode(explodeV < 0.001 ? 0 : explodeV);
-  robot.pose(q); stepCables(dt); updateTags();
+  robot.pose(q); stepCables(dt);
   if (camTween > 0) { camTween = Math.min(1, camTween + dt / 1.4); const k = quintic(camTween); camera.position.lerpVectors(camFrom.p, camTo.p, k); controls.target.lerpVectors(camFrom.t, camTo.t, k); if (camTween >= 1) camTween = 0; }
   gripOpen += (gripTarget - gripOpen) * (1 - Math.exp(-dt * 12)); setGrip(gripOpen);
   target.position && targetStem.position.set(target.position.x, target.position.y / 2, target.position.z);
@@ -455,6 +457,7 @@ renderer.setAnimationLoop(() => {
   }
 
   controls.update();
+  updateTags();
   post.render();
   if (window.__axis.capture) { const cb = window.__axis.capture; window.__axis.capture = null; cb(canvas.toDataURL('image/jpeg', 0.92)); }
 });
